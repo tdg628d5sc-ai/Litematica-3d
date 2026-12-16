@@ -148,6 +148,18 @@ body.fp.edit:not(.desk) #fpHelp{display:none}
 body.edit.hassel #selbar{display:flex}
 #sInfo{font-size:14px;color:var(--soft);font-variant-numeric:tabular-nums;min-width:9em}
 #selbar svg{width:18px;height:18px}
+#clipc{position:fixed;top:calc(env(safe-area-inset-top) + 14px);right:calc(env(safe-area-inset-right) + 14px);width:250px;border-radius:var(--r);padding:10px 12px 12px;display:none;flex-direction:column;gap:6px;z-index:5}
+body.edit.hasclip #clipc{display:flex}
+body.side #clipc{right:calc(env(safe-area-inset-right) + 398px)}
+@media(max-width:900px){body.side #clipc{display:none}}
+#clipc .chd{display:flex;align-items:center;justify-content:space-between}#clipc .chd b{font-size:14px}#clipc .chd .ib{width:32px;height:32px}
+#clipc svg{width:18px;height:18px}
+#clipcv{width:220px;height:150px;align-self:center;border-radius:10px;background:rgba(0,0,0,.22)}
+#clipi{font-size:13px;color:var(--soft);text-align:center}
+#clipc .pri{justify-content:center;gap:6px}
+#cPaste.on,#sPaste.on{background:#60a5fa;color:#0b1420;border-color:transparent}
+#selbar .mv .mode{width:auto;padding:0 10px}
+@media(max-width:900px){#clipc{width:200px}#clipcv{width:176px;height:120px}}
 #shrow{flex-basis:100%;display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap;padding-bottom:8px;border-bottom:1px solid var(--line)}
 #shapes{display:flex;gap:2px;padding:3px;border-radius:12px;background:rgba(0,0,0,.25)}
 #shapes button{height:36px;padding:0 10px;background:none;border:0;font-size:13px;gap:5px}
@@ -277,6 +289,9 @@ body.fly #spd{display:flex}
   <button class="pri btn" id="eSave" title="Speichern (Strg+S)"><svg viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 19.5h14"/></svg>Speichern</button>
   <button class="ib" id="eDone" aria-label="Bearbeiten beenden"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
 </div>
+<div id="clipc" class="glass" aria-label="Zwischenablage"><div class="chd"><b>Zwischenablage</b><button class="ib" id="cClr" aria-label="Zwischenablage leeren" title="Zwischenablage leeren"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <canvas id="clipcv" width="440" height="300"></canvas><div id="clipi"></div>
+  <button id="cPaste" class="pri"><svg viewBox="0 0 24 24"><rect x="6" y="5" width="12" height="16" rx="2"/><path d="M9 5V3.5h6V5"/></svg><span>Einfügen</span></button></div>
 <div id="selbar" class="glass" aria-label="Auswahl">
   <div id="shrow"><span class="seg" id="shapes">
     <button data-s="free" title="Frei: zwei Ecken antippen"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg>Frei</button>
@@ -294,7 +309,7 @@ body.fly #spd{display:flex}
   <button id="sPaste" title="Einfügen (Strg+V), dann Stelle antippen"><svg viewBox="0 0 24 24"><rect x="6" y="5" width="12" height="16" rx="2"/><path d="M9 5V3.5h6V5"/></svg>Einfügen</button>
   <button id="sDel" title="Löschen (Entf)"><svg viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>Löschen</button>
   <button id="sFill" title="Mit gewähltem Block füllen"><svg viewBox="0 0 24 24"><path d="M12 2.5l8.5 4.8v9.4L12 21.5l-8.5-4.8V7.3z"/><path d="M3.5 7.3L12 12l8.5-4.7M12 12v9.5"/></svg>Füllen</button>
-  <span class="mv"><b>Verschieben</b>
+  <span class="mv"><button class="ib mode" id="sMode" title="Zwischen Verschieben und Größe ändern umschalten">Verschieben</button>
     <button class="ib" id="xm" title="−X (←)">X−</button><button class="ib" id="xp" title="+X (→)">X+</button>
     <button class="ib" id="ym" title="Runter (Bild ab)">Y−</button><button class="ib" id="yp" title="Hoch (Bild auf)">Y+</button>
     <button class="ib" id="zm" title="−Z (↑)">Z−</button><button class="ib" id="zp" title="+Z (↓)">Z+</button>
@@ -1156,12 +1171,25 @@ function setBlock(x,y,z,b){
 function undo(){const a=EDIT.undo.pop();if(!a)return;EDIT.redo.push(a);setBlocks(a.slice().reverse().map(o=>({i:o.i,b:o.a})))}
 function redo(){const a=EDIT.redo.pop();if(!a)return;EDIT.undo.push(a);setBlocks(a.map(o=>({i:o.i,b:o.b})))}
 function flash(x,y,z){if(sel){scene.remove(sel)}sel=new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(1.04,1.04,1.04)),new THREE.LineBasicMaterial({color:0xfde047}));sel.position.set(x+.5+group.position.x,y+.5,z+.5+group.position.z);scene.add(sel);req()}
+function adjOf(hit){const n=hit[4]||[0,1,0];return [hit[0]+n[0],hit[1]+n[1],hit[2]+n[2]]}
+function airPoint(o,d){
+  // a cell in the air: in first person a few blocks in front of you, otherwise on a flat plane
+  let p;
+  if(FP.on){const R=4;p=[o.x+d.x*R,o.y+d.y*R,o.z+d.z*R]}
+  else{const Y=M.hi<M.SY-1?M.hi:SEL.a?SEL.a[1]:SEL.pt?SEL.pt[1]:0,t=Math.abs(d.y)>1e-4?(Y+.5-o.y)/d.y:-1;
+    if(t>0){p=[o.x+d.x*t,Y+.5,o.z+d.z*t];if(p[0]<0||p[2]<0||p[0]>=M.SX||p[2]>=M.SZ)p=null}
+    if(!p){// vertical plane through corner 1 (or the middle), facing the camera
+      const ref=SEL.a?[SEL.a[0]+.5,SEL.a[1]+.5,SEL.a[2]+.5]:[M.SX/2,M.SY/2,M.SZ/2],nx=-d.x,nz=-d.z,l=Math.hypot(nx,nz);if(l<1e-4)return null;
+      const den=d.x*nx/l+d.z*nz/l,t2=((ref[0]-o.x)*nx/l+(ref[2]-o.z)*nz/l)/den;if(!(t2>0))return null;p=[o.x+d.x*t2,o.y+d.y*t2,o.z+d.z*t2]}}
+  p=p.map(Math.floor);
+  return [Math.max(0,Math.min(M.SX-1,p[0])),Math.max(0,Math.min(M.SY-1,p[1])),Math.max(0,Math.min(M.SZ-1,p[2]))];
+}
 function editAt(o,d,tool){
   if(!M)return;
   const hit=dda(o,d);
   if(tool==='break'){if(hit){setBlock(hit[0],hit[1],hit[2],0);flash(hit[0],hit[1],hit[2])}return}
-  if(tool==='select'){if(!hit)return;if(SEL.shape!=='free'){const nn=hit[4]||[0,1,0];SEL.anchor=[hit[0]+nn[0],hit[1]+nn[1],hit[2]+nn[2]];shapeApply();return}SEL.mask=null;SEL.anchor=null;const p=[hit[0],hit[1],hit[2]];if(!SEL.a||SEL.b){SEL.a=p;SEL.b=null}else SEL.b=p;selDraw();return}
-  if(tool==='paste'){let t=null;if(hit&&hit[4])t=[hit[0]+hit[4][0],hit[1]+hit[4][1],hit[2]+hit[4][2]];else if(hit)t=[hit[0],hit[1]+1,hit[2]];if(t)pasteAt(t);setTool('select');return}
+  if(tool==='select'){if(SEL.shape!=='free'){const p=hit?adjOf(hit):airPoint(o,d);if(!p)return;SEL.anchor=p;shapeApply();return}SEL.mask=null;SEL.anchor=null;const p=hit?[hit[0],hit[1],hit[2]]:airPoint(o,d);if(!p)return;if(!SEL.a||SEL.b){SEL.a=p;SEL.b=null}else SEL.b=p;selDraw();return}
+  if(tool==='paste'){const t=hit?adjOf(hit):airPoint(o,d);if(!t)return;const c=SEL.clip;SEL.pt=[t[0]-Math.floor((c.sx-1)/2),t[1],t[2]-Math.floor((c.sz-1)/2)];ghostDraw();toast('Position gewählt. Jetzt Strg+V oder „Hier einfügen“ drücken.');return}
   if(tool==='pick'){if(hit){EDIT.cur=hit[3];setTool('place');editUI();toast('Ausgewählt: '+stateLabel(M.pal[hit[3]]))}return}
   if(!EDIT.cur){openPicker();return}
   let t=null;
@@ -1173,7 +1201,7 @@ function editAt(o,d,tool){
   if(FP.on&&!FP.spec){const p=FP.pos;if(x+1>p.x-.3&&x<p.x+.3&&z+1>p.z-.3&&z<p.z+.3&&y+1>p.y&&y<p.y+1.8&&M.pal[EDIT.cur].solid)return}
   setBlock(x,y,z,EDIT.cur);flash(x,y,z);
 }
-function setTool(t){EDIT.tool=t;for(const [id,v] of [['tBreak','break'],['tPlace','place'],['tPick','pick'],['tSel','select']])$(id).classList.toggle('on',v===t||(v==='select'&&t==='paste'));if(t!=='select'&&t!=='paste'&&SEL.a&&!SEL.b)selClear();selUI()}
+function setTool(t){EDIT.tool=t;if(t!=='paste'&&SEL.pt!==undefined&&(SEL.pt||SEL.ghost)){SEL.pt=null;ghostDraw()}for(const [id,v] of [['tBreak','break'],['tPlace','place'],['tPick','pick'],['tSel','select']])$(id).classList.toggle('on',v===t||(v==='select'&&t==='paste'));if(t!=='select'&&t!=='paste'&&SEL.a&&!SEL.b)selClear();selUI()}
 function editUI(){
   if(!M)return;const P=M.pal[EDIT.cur];
   $('eCurSw').style.cssText=EDIT.cur?'background:url('+swatch(P.name)+') center/cover;image-rendering:pixelated':'';
@@ -1181,7 +1209,7 @@ function editUI(){
   $('eUndo').disabled=!EDIT.undo.length;$('eRedo').disabled=!EDIT.redo.length;
 }
 function setEdit(on){
-  if(on&&!M)return;if(!on){SEL.a=SEL.b=null;if(EDIT.tool==='select'||EDIT.tool==='paste')EDIT.tool='place'}EDIT.on=on;document.body.classList.toggle('edit',on);$('bEdit').classList.toggle('on',on);
+  if(on&&!M)return;if(!on){SEL.a=SEL.b=null;SEL.pt=null;if(SEL.ghost)ghostDraw();if(EDIT.tool==='select'||EDIT.tool==='paste')EDIT.tool='place'}EDIT.on=on;document.body.classList.toggle('edit',on);$('bEdit').classList.toggle('on',on);
   $('info').style.display='none';if(sel){scene.remove(sel);sel=null}
   deskUI();editUI();selDraw();req();
 }
@@ -1258,8 +1286,9 @@ async function saveFile(){
 }
 $('bEdit').onclick=()=>setEdit(!EDIT.on);
 $('tSel').onclick=()=>setTool('select');$('sCopy').onclick=selCopy;$('sDel').onclick=selDelete;$('sFill').onclick=selFill;$('sClr').onclick=selClear;
-$('sPaste').onclick=()=>{if(!SEL.clip)return;setTool(EDIT.tool==='paste'?'select':'paste');if(EDIT.tool==='paste')toast('Tippe auf die Stelle, an der die Kopie beginnen soll')};
-for(const [id,v] of [['xm',[-1,0,0]],['xp',[1,0,0]],['ym',[0,-1,0]],['yp',[0,1,0]],['zm',[0,0,-1]],['zp',[0,0,1]]])$(id).onclick=()=>selMove(...v);
+$('sPaste').onclick=pasteKey;$('cPaste').onclick=pasteKey;$('cClr').onclick=()=>{SEL.clip=null;pasteCancel();selUI()};
+for(const [id,v] of [['xm',[-1,0,0]],['xp',[1,0,0]],['ym',[0,-1,0]],['yp',[0,1,0]],['zm',[0,0,-1]],['zp',[0,0,1]]])$(id).onclick=()=>selNudge(...v);
+$('sMode').onclick=()=>{SEL.mode=SEL.mode==='move'?'size':'move';selUI()};
 for(const b of document.querySelectorAll('#shapes button'))b.onclick=()=>{SEL.shape=b.dataset.s;shapeSave();if(SEL.shape==='free'){SEL.anchor=null;SEL.mask=null;selDraw()}else if(SEL.anchor)shapeApply();else selUI()};
 for(const [id,ix] of [['shW',0],['shH',1],['shD',2]]){const el=$(id);el.addEventListener('keydown',e=>e.stopPropagation());el.addEventListener('change',()=>{let v=Math.round(+el.value)||1;v=Math.max(1,Math.min(128,v));SEL.size[ix]=v;shapeSave();shapeApply();shapeUI()})}
 $('shHollow').onchange=()=>{SEL.hollow=$('shHollow').checked;shapeSave();shapeApply()};
@@ -1273,21 +1302,22 @@ addEventListener('keydown',e=>{if(!M||e.target.tagName==='INPUT')return;
   if((e.ctrlKey||e.metaKey)&&e.code==='KeyY'&&EDIT.on){e.preventDefault();redo();return}
   if((e.ctrlKey||e.metaKey)&&e.code==='KeyS'){e.preventDefault();saveFile();return}
   if((e.ctrlKey||e.metaKey)&&e.code==='KeyC'&&EDIT.on&&SEL.a){e.preventDefault();selCopy();return}
-  if((e.ctrlKey||e.metaKey)&&e.code==='KeyV'&&EDIT.on){e.preventDefault();if(SEL.clip){setTool('paste');toast('Tippe auf die Stelle, an der die Kopie beginnen soll')}return}
+  if((e.ctrlKey||e.metaKey)&&e.code==='KeyV'&&EDIT.on){e.preventDefault();pasteKey();return}
   if(e.ctrlKey||e.metaKey||e.altKey)return;
   if(e.code==='KeyX'&&!FP.on){setEdit(!EDIT.on);return}
   if(!EDIT.on)return;
   if(e.code==='Digit4')setTool('select');
-  if(SEL.b&&!FP.on){const mv={ArrowLeft:[-1,0,0],ArrowRight:[1,0,0],ArrowUp:[0,0,-1],ArrowDown:[0,0,1],PageUp:[0,1,0],PageDown:[0,-1,0]}[e.code];if(mv){e.preventDefault();selMove(...mv);return}if(e.code==='Delete'||e.code==='Backspace'){e.preventDefault();selDelete();return}}
+  if(EDIT.tool==='paste'&&e.code==='Escape'){pasteCancel();return}
+  if((SEL.b||(EDIT.tool==='paste'&&SEL.pt))&&!FP.on){const mv={ArrowLeft:[-1,0,0],ArrowRight:[1,0,0],ArrowUp:[0,0,-1],ArrowDown:[0,0,1],PageUp:[0,1,0],PageDown:[0,-1,0]}[e.code];if(mv){e.preventDefault();selNudge(...mv);return}if(e.code==='Delete'||e.code==='Backspace'){e.preventDefault();selDelete();return}}
   if(e.code==='Escape'&&SEL.a&&!FP.on){selClear();return}
   if(e.code==='Digit1')setTool('break');if(e.code==='Digit2')setTool('place');if(e.code==='Digit3')setTool('pick');if(e.code==='KeyP')openPicker();
 });
 // Minecraft-style mouse in first person (pointer locked): left = break, right = place, middle = pick
-renderer.domElement.addEventListener('mousedown',e=>{if(!EDIT.on||!FP.on||!locked())return;e.preventDefault();const ndc=new THREE.Vector2(0,0),rc=new THREE.Raycaster();rc.setFromCamera(ndc,camera);const o=rc.ray.origin.clone().sub(group.position);editAt(o,rc.ray.direction,e.button===0?'break':e.button===2?'place':'pick')});
+renderer.domElement.addEventListener('mousedown',e=>{if(!EDIT.on||!FP.on||!locked())return;e.preventDefault();const ndc=new THREE.Vector2(0,0),rc=new THREE.Raycaster();rc.setFromCamera(ndc,camera);const o=rc.ray.origin.clone().sub(group.position);editAt(o,rc.ray.direction,(EDIT.tool==='select'||EDIT.tool==='paste')&&e.button===0?EDIT.tool:e.button===0?'break':e.button===2?'place':'pick')});
 renderer.domElement.addEventListener('contextmenu',e=>{if(EDIT.on)e.preventDefault()});
 
 /* ---------------- Selection: copy / delete / move / paste ---------------- */
-const SEL={a:null,b:null,box:null,clip:null,step:1,mask:null,anchor:null,...(()=>{try{return JSON.parse(localStorage.getItem('litv-shape'))||{}}catch(e){return {}}})()};
+const SEL={a:null,b:null,box:null,clip:null,step:1,mask:null,anchor:null,pt:null,ghost:null,mode:'move',...(()=>{try{return JSON.parse(localStorage.getItem('litv-shape'))||{}}catch(e){return {}}})()};
 if(!SEL.shape)SEL.shape='free';if(!SEL.size)SEL.size=[9,9,9];if(SEL.hollow===undefined)SEL.hollow=false;
 const SHAPE_N={free:'Auswahl',box:'Würfel',sphere:'Kugel',cyl:'Zylinder',pyr:'Pyramide',cone:'Kegel',dome:'Kuppel'};
 function shapeSave(){try{localStorage.setItem('litv-shape',JSON.stringify({shape:SEL.shape,size:SEL.size,hollow:SEL.hollow}))}catch(e){}}
@@ -1343,7 +1373,11 @@ function selUI(){selPos();
   if(r){const sx=r[3]-r[0]+1,sy=r[4]-r[1]+1,sz=r[5]-r[2]+1;$('sInfo').textContent=SEL.b?(SEL.anchor?SHAPE_N[SEL.shape]+' ':'')+sx+' × '+sy+' × '+sz+' · '+fmt(SEL.mask?SEL.mask.reduce((a,v)=>a+v,0):sx*sy*sz)+' Felder':'Ecke 1 gesetzt, jetzt Ecke 2 antippen'}
   else $('sInfo').textContent=SEL.clip?'Zwischenablage: '+SEL.clip.sx+' × '+SEL.clip.sy+' × '+SEL.clip.sz:SEL.shape==='free'?'Zwei Ecken antippen':'Tippe auf eine Fläche, um die Form dort aufzustellen';
   const full=!!(r&&SEL.b);for(const id of ['sCopy','sDel','sFill','xm','xp','ym','yp','zm','zp'])$(id).disabled=!full;
-  $('sPaste').disabled=!SEL.clip;$('sPaste').classList.toggle('on',EDIT.tool==='paste');$('sStep').textContent=SEL.step+'×';
+  $('sPaste').disabled=!SEL.clip;const pm=EDIT.tool==='paste';$('sPaste').classList.toggle('on',pm);$('cPaste').classList.toggle('on',pm);
+  const pl=pm?(SEL.pt?'Hier einfügen':'Stelle antippen …'):'Einfügen';$('cPaste').querySelector('span').textContent=pl;$('sPaste').lastChild.textContent=pl;
+  document.body.classList.toggle('hasclip',!!(EDIT.on&&SEL.clip));
+  $('sMode').textContent=SEL.mode==='move'?'Verschieben':'Größe';$('sMode').classList.toggle('on',SEL.mode==='size');
+  if(pm){for(const id of ['xm','xp','ym','yp','zm','zp'])$(id).disabled=!SEL.pt}$('sStep').textContent=SEL.step+'×';
 }
 function selClear(){SEL.a=SEL.b=SEL.mask=SEL.anchor=null;selDraw()}
 function remeshBox(x0,y0,z0,x1,y1,z1){
@@ -1365,9 +1399,20 @@ function applyOps(ops,record=true){
 const IDX=(x,y,z)=>(y*M.SZ+z)*M.SX+x;
 const SKIP=65535;
 function readBox(r,mask){const sx=r[3]-r[0]+1,sy=r[4]-r[1]+1,sz=r[5]-r[2]+1,d=new Uint16Array(sx*sy*sz);let n=0;for(let y=r[1];y<=r[4];y++)for(let z=r[2];z<=r[5];z++)for(let x=r[0];x<=r[3];x++,n++)d[n]=mask&&!mask[n]?SKIP:M.vol[IDX(x,y,z)];return {sx,sy,sz,d}}
-function selCopy(){const r=selRange();if(!r||!SEL.b)return;SEL.clip=readBox(r,SEL.mask);let c=0;for(const v of SEL.clip.d)if(v&&v!==SKIP)c++;toast('Kopiert: '+fmt(c)+' Blöcke. Mit „Einfügen“ an eine Stelle tippen.');selUI()}
+function selCopy(){const r=selRange();if(!r||!SEL.b)return;SEL.clip=readBox(r,SEL.mask);clipPreview();let c=0;for(const v of SEL.clip.d)if(v&&v!==SKIP)c++;toast('Kopiert: '+fmt(c)+' Blöcke. Mit „Einfügen“ an eine Stelle tippen.');selUI()}
 function selDelete(){const r=selRange();if(!r||!SEL.b)return;const ops=[];selEach(r,(x,y,z)=>ops.push({i:IDX(x,y,z),b:0}));const n=applyOps(ops);toast(fmt(n)+' Blöcke gelöscht')}
 async function selFill(){const r=selRange();if(!r||!SEL.b)return;if(!EDIT.cur){openPicker();return}const ops=[];selEach(r,(x,y,z)=>ops.push({i:IDX(x,y,z),b:EDIT.cur}));const n=applyOps(ops);toast(fmt(n)+' Blöcke gefüllt')}
+function selNudge(dx,dy,dz){
+  if(EDIT.tool==='paste'&&SEL.pt){SEL.pt=[SEL.pt[0]+dx*SEL.step,SEL.pt[1]+dy*SEL.step,SEL.pt[2]+dz*SEL.step];ghostDraw();return}
+  if(SEL.mode==='size')return selResize(dx,dy,dz);
+  selMove(dx,dy,dz);
+}
+function selResize(dx,dy,dz){
+  if(SEL.anchor&&SEL.shape!=='free'){SEL.size=SEL.size.map((v,i)=>Math.max(1,Math.min(128,v+[dx,dy,dz][i]*SEL.step)));shapeSave();shapeApply();shapeUI();return}
+  const r=selRange();if(!r||!SEL.b)return;
+  const e=[Math.max(r[0],Math.min(M.SX-1,r[3]+dx*SEL.step)),Math.max(r[1],Math.min(M.SY-1,r[4]+dy*SEL.step)),Math.max(r[2],Math.min(M.SZ-1,r[5]+dz*SEL.step))];
+  SEL.a=[r[0],r[1],r[2]];SEL.b=e;SEL.mask=null;selDraw();
+}
 function selMove(dx,dy,dz){
   const r=selRange();if(!r||!SEL.b)return;dx*=SEL.step;dy*=SEL.step;dz*=SEL.step;
   const n=[r[0]+dx,r[1]+dy,r[2]+dz,r[3]+dx,r[4]+dy,r[5]+dz];
@@ -1386,6 +1431,46 @@ function pasteAt(t){
   {let has=false;const ex=SEL.b[0]-SEL.a[0]+1,ey=SEL.b[1]-SEL.a[1]+1,ez=SEL.b[2]-SEL.a[2]+1,mk=new Uint8Array(ex*ey*ez);let q=0;for(let y=0;y<ey;y++)for(let z=0;z<ez;z++)for(let x=0;x<ex;x++,q++){const v=c.d[(y*c.sz+z)*c.sx+x];if(v===SKIP)has=true;else mk[q]=1}SEL.mask=has?mk:null}
   selDraw();
   toast(fmt(n)+' Blöcke eingefügt. Mit den Pfeilen kannst du sie noch verschieben.');
+}
+
+function pasteKey(){
+  if(!SEL.clip)return;
+  if(EDIT.tool==='paste'&&SEL.pt){const t=SEL.pt;pasteCancel();pasteAt(t);return}
+  if(EDIT.tool==='paste'){pasteCancel();return}
+  setTool('paste');toast('Tippe auf die Stelle, wo die Kopie hin soll, auch in die Luft. Dann Strg+V oder „Hier einfügen“.');
+}
+function pasteCancel(){SEL.pt=null;ghostDraw();if(EDIT.tool==='paste')setTool('select');else selUI()}
+function ghostDraw(){
+  if(SEL.ghost){scene.remove(SEL.ghost);SEL.ghost.traverse(o=>{if(o.geometry)o.geometry.dispose()});SEL.ghost=null}
+  const c=SEL.clip,t=SEL.pt;
+  if(c&&t&&EDIT.tool==='paste'){const g=new THREE.Group(),{sx,sy,sz}=c;
+    const geo=new THREE.BoxGeometry(sx+.06,sy+.06,sz+.06);
+    g.add(new THREE.LineSegments(new THREE.EdgesGeometry(geo),new THREE.LineBasicMaterial({color:0x60a5fa})));
+    const sh=[],has=(x,y,z)=>{if(x<0||y<0||z<0||x>=sx||y>=sy||z>=sz)return false;const v=c.d[(y*sz+z)*sx+x];return v&&v!==SKIP};
+    for(let y=0;y<sy;y++)for(let z=0;z<sz;z++)for(let x=0;x<sx;x++)if(has(x,y,z)&&!(has(x-1,y,z)&&has(x+1,y,z)&&has(x,y-1,z)&&has(x,y+1,z)&&has(x,y,z-1)&&has(x,y,z+1)))sh.push(x,y,z);
+    const N=Math.min(sh.length/3,120000);
+    if(N){const im=new THREE.InstancedMesh(new THREE.BoxGeometry(1.02,1.02,1.02),new THREE.MeshBasicMaterial({color:0x60a5fa,transparent:true,opacity:.35,depthWrite:false}),N),mt=new THREE.Matrix4();
+      for(let i=0;i<N;i++){mt.makeTranslation(sh[i*3]-sx/2+.5,sh[i*3+1]-sy/2+.5,sh[i*3+2]-sz/2+.5);im.setMatrixAt(i,mt)}im.renderOrder=3;g.add(im)}
+    g.position.set(t[0]+sx/2+group.position.x,t[1]+sy/2,t[2]+sz/2+group.position.z);scene.add(g);SEL.ghost=g}
+  selUI();req();
+}
+function clipPreview(){
+  const c=SEL.clip,cv=$('clipcv');if(!c||!cv)return;const g=cv.getContext('2d');g.clearRect(0,0,cv.width,cv.height);
+  const {sx,sy,sz,d}=c,has=(x,y,z)=>{if(x<0||y<0||z<0||x>=sx||y>=sy||z>=sz)return false;const v=d[(y*sz+z)*sx+x];return v&&v!==SKIP&&M.pal[v]&&!M.pal[v].air};
+  let lo=[1e9,1e9,1e9],hi=[-1,-1,-1];for(let y=0;y<sy;y++)for(let z=0;z<sz;z++)for(let x=0;x<sx;x++)if(has(x,y,z)){const q=[x,y,z];for(let i=0;i<3;i++){lo[i]=Math.min(lo[i],q[i]);hi[i]=Math.max(hi[i],q[i]+1)}}
+  if(hi[0]<0){lo=[0,0,0];hi=[1,1,1]}
+  const ex=hi[0]-lo[0],ey=hi[1]-lo[1],ez=hi[2]-lo[2],C=Math.cos(Math.PI/6),w=(ex+ez)*C,h=(ex+ez)*.5+ey,s=Math.min((cv.width-24)/w,(cv.height-24)/h,40);
+  const ox=cv.width/2+(ez-ex)*C*s/2,oy=(cv.height-h*s)/2+ey*s;
+  const P=(x,y,z)=>[ox+(x-lo[0]-z+lo[2])*C*s,oy+(x-lo[0]+z-lo[2])*.5*s-(y-lo[1])*s];
+  const list=[];for(let y=0;y<sy;y++)for(let z=0;z<sz;z++)for(let x=0;x<sx;x++)if(has(x,y,z)&&(!has(x+1,y,z)||!has(x,y+1,z)||!has(x,y,z+1)))list.push(x,y,z);
+  const idx=[...Array(list.length/3).keys()].sort((a,b)=>(list[a*3]+list[a*3+1]+list[a*3+2])-(list[b*3]+list[b*3+1]+list[b*3+2]));
+  const poly=(pts,col,f)=>{g.beginPath();g.moveTo(...pts[0]);for(let i=1;i<pts.length;i++)g.lineTo(...pts[i]);g.closePath();g.fillStyle='rgb('+col.map(v=>Math.round(Math.min(1,v*f)*255)).join(',')+')';g.fill()};
+  for(const i of idx){const x=list[i*3],y=list[i*3+1],z=list[i*3+2],col=M.pal[d[(y*sz+z)*sx+x]].col||[.6,.6,.6];
+    if(!has(x,y+1,z))poly([P(x,y+1,z),P(x+1,y+1,z),P(x+1,y+1,z+1),P(x,y+1,z+1)],col,1);
+    if(!has(x+1,y,z))poly([P(x+1,y,z),P(x+1,y+1,z),P(x+1,y+1,z+1),P(x+1,y,z+1)],col,.78);
+    if(!has(x,y,z+1))poly([P(x,y,z+1),P(x+1,y,z+1),P(x+1,y+1,z+1),P(x,y+1,z+1)],col,.6)}
+  let n=0;for(const v of d)if(v&&v!==SKIP)n++;
+  $('clipi').textContent=sx+' × '+sy+' × '+sz+' · '+fmt(n)+' Blöcke';
 }
 
 /* tap to inspect: voxel DDA */
