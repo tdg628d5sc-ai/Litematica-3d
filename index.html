@@ -1767,33 +1767,63 @@ function gizParam(e,axis){
   if(den<1e-4)return null;return [(b*w.dot(ray.direction)-w.dot(A))/den];
 }
 function gizHighlight(axis){if(!GIZ.g)return;GIZ.g.traverse(o=>{if(o.isMesh&&o.material.opacity>0)o.material.color.setHex(axis&&o.userData.axis===axis?0xffffff:o.userData.col)});GIZ.hover=axis;req()}
+/* while dragging the gizmo the real blocks travel along as one mesh (smooth, no waiting for the world to rebuild) */
+const DRAG={g:null,hid:null};
+function dragLift(t){
+  if(t.kind!=='sel'||!M)return;const r=selRange();if(!r)return;
+  const c=SEL.mv?SEL.mv.clip:readBox(r,SEL.mask);if(c.d.length>4e6)return;
+  const W=c.sx+2,D=c.sz+2,d=new Uint16Array(W*(c.sy+2)*D);let k=0,any=false;
+  for(let y=0;y<c.sy;y++)for(let z=0;z<c.sz;z++)for(let x=0;x<c.sx;x++,k++){const v=c.d[k];if(v&&v!==SKIP){d[((y+1)*D+(z+1))*W+x+1]=v;any=true}}
+  if(!any)return;palSync();
+  const lo=M.lo,hi=M.hi;// respect the layer slider like the world does
+  if(lo>r[1]||hi<r[4])for(let y=0;y<c.sy;y++){const Y=r[1]+y;if(Y>=lo&&Y<=hi)continue;d.fill(0,(y+1)*D*W,(y+2)*D*W)}
+  const ms=MESH.build({d,ox:0,oy:0,oz:0,sx:c.sx,sy:c.sy,sz:c.sz},palMsg).map(mkMesh),outer=new THREE.Group(),inner=new THREE.Group();
+  for(const m of ms){m.matrixAutoUpdate=true;inner.add(m)}inner.position.set(-c.sx/2,-c.sy/2,-c.sz/2);outer.add(inner);
+  outer.position.set(r[0]+c.sx/2+group.position.x,r[1]+c.sy/2,r[2]+c.sz/2+group.position.z);scene.add(outer);DRAG.g=outer;
+  // take the blocks out of the world while they are carried
+  const I=new Int32Array(c.d.length),A=new Uint16Array(c.d.length),vol=M.vol;let n=0;k=0;
+  for(let y=0;y<c.sy;y++)for(let z=0;z<c.sz;z++){let i=IDX(r[0],r[1]+y,r[2]+z);for(let x=0;x<c.sx;x++,k++,i++){const v=c.d[k];if(v&&v!==SKIP&&vol[i]===v){I[n]=i;A[n++]=v;vol[i]=0}}}
+  DRAG.hid={I,A,n};dirtyIdx(I,n);flushDirty();
+}
+function dragDrop(){
+  // put the carried blocks back (the move itself is applied by the caller); the mesh stays until the world has caught up
+  const h=DRAG.hid;if(h){const vol=M.vol;for(let j=0;j<h.n;j++)vol[h.I[j]]=h.A[j];dirtyIdx(h.I,h.n);DRAG.hid=null}
+  const g=DRAG.g;DRAG.g=null;if(!g)return;const t0=performance.now();
+  const gone=()=>{scene.remove(g);g.traverse(o=>{if(o.geometry)o.geometry.dispose()});req()};
+  const wait=()=>{if(performance.now()-t0>3000){flushDirty();requestAnimationFrame(gone)}else if((!MQ.length&&POOL.every(w=>!w.job)&&!mvRAF&&!DL.length))requestAnimationFrame(gone);else requestAnimationFrame(wait)};
+  requestAnimationFrame(wait);
+}
 addEventListener('pointerdown',e=>{
   if(e.target!==renderer.domElement||!GIZ.g||GIZ.drag)return;const axis=gizPick(e);if(!axis)return;
   e.stopPropagation();e.preventDefault();const t=gizTarget();GIZ.off=null;const p0=gizParam(e,axis);if(!p0)return;
   GIZ.drag={axis,p0,d:[0,0,0],t,id:e.pointerId,base:GIZ.g.position.clone(),box:t.kind==='sel'?SEL.box:SEL.ghost,box0:(t.kind==='sel'?SEL.box:SEL.ghost)?.position.clone(),mv:t.kind==='sel'?SEL.mvG:null,mv0:t.kind==='sel'&&SEL.mvG?SEL.mvG.position.clone():null};
   controls.enabled=false;gizHighlight(axis);try{renderer.domElement.setPointerCapture(e.pointerId)}catch(_){}
+  if(mvRAF)mvDraw();dragLift(t);GIZ.drag.dg=DRAG.g;GIZ.drag.dg0=DRAG.g&&DRAG.g.position.clone();
 },true);
 addEventListener('pointermove',e=>{
   if(!GIZ.drag){if(GIZ.g&&e.pointerType==='mouse'&&!e.buttons){const a=gizPick(e);if(a!==GIZ.hover){gizHighlight(a);renderer.domElement.style.cursor=a?'grab':''}}return}
   const D=GIZ.drag;if(e.pointerId!==D.id)return;e.stopPropagation();const p=gizParam(e,D.axis);if(!p)return;
   if(D.axis==='rotY'||D.axis==='rotV'){let a=p[0]-D.p0[0];while(a>Math.PI)a-=2*Math.PI;while(a<-Math.PI)a+=2*Math.PI;D.acc=(D.acc||0)+a;D.p0=p;
     let deg=Math.round(D.acc*180/Math.PI);const sn=Math.round(deg/15)*15;if(Math.abs(deg-sn)<=4||e.shiftKey)deg=sn;D.deg=deg;D.ax=D.axis==='rotY'?'y':GIZ.vax;
-    const th=deg*Math.PI/180;for(const o of [D.box,D.mv]){if(!o)continue;o.rotation.set(0,0,0);o.rotation[D.ax]=th}
+    const th=deg*Math.PI/180;for(const o of [D.box,D.mv,D.dg]){if(!o)continue;o.rotation.set(0,0,0);o.rotation[D.ax]=th}
     $('sInfo').textContent='Drehen um '+D.ax.toUpperCase()+': '+deg+'°';req();return}
-  let d=[0,0,0];if(D.axis==='xz'){d[0]=Math.round(p[0]-D.p0[0]);d[2]=Math.round(p[1]-D.p0[1])}else d['xyz'.indexOf(D.axis)]=Math.round(p[0]-D.p0[0]);
-  for(let i=0;i<3;i++)d[i]=Math.max(-1000,Math.min(1000,d[i]));
-  D.d=d;GIZ.g.position.set(D.base.x+d[0],D.base.y+d[1],D.base.z+d[2]);if(D.box)D.box.position.set(D.box0.x+d[0],D.box0.y+d[1],D.box0.z+d[2]);if(D.mv)D.mv.position.set(D.mv0.x+d[0],D.mv0.y+d[1],D.mv0.z+d[2]);
+  let f=[0,0,0];if(D.axis==='xz'){f[0]=p[0]-D.p0[0];f[2]=p[1]-D.p0[1]}else f['xyz'.indexOf(D.axis)]=p[0]-D.p0[0];
+  for(let i=0;i<3;i++)f[i]=Math.max(-1000,Math.min(1000,f[i]));const d=f.map(Math.round);
+  D.d=d;GIZ.g.position.set(D.base.x+f[0],D.base.y+f[1],D.base.z+f[2]);if(D.box)D.box.position.set(D.box0.x+f[0],D.box0.y+f[1],D.box0.z+f[2]);if(D.mv)D.mv.position.set(D.mv0.x+f[0],D.mv0.y+f[1],D.mv0.z+f[2]);if(D.dg)D.dg.position.set(D.dg0.x+f[0],D.dg0.y+f[1],D.dg0.z+f[2]);
   $('sInfo').textContent='Verschieben: '+(d[0]?'X '+(d[0]>0?'+':'')+d[0]+'  ':'')+(d[1]?'Y '+(d[1]>0?'+':'')+d[1]+'  ':'')+(d[2]?'Z '+(d[2]>0?'+':'')+d[2]:'');req();
 },true);
 function gizEnd(e){
   const D=GIZ.drag;if(!D||e.pointerId!==D.id)return;e.stopPropagation();GIZ.drag=null;controls.enabled=true;gizHighlight(null);
+  if(D.dg){const f=D.d||[0,0,0];D.dg.position.set(D.dg0.x+f[0],D.dg0.y+f[1],D.dg0.z+f[2]);if(D.axis==='rotY'||D.axis==='rotV'){D.dg.rotation.set(0,0,0);if(D.ax&&D.deg)D.dg.rotation[D.ax]=D.deg*Math.PI/180}}
+  dragDrop();
   if(D.axis==='rotY'||D.axis==='rotV'){for(const o of [D.box,D.mv])if(o)o.rotation.set(0,0,0);const deg=((D.deg||0)%360+360)%360;
-    if(!deg){selUI();gizUpdate();return}
+    if(!deg){selUI();gizUpdate();flushDirty();return}
     if(D.t.kind==='ghost'){(async()=>{SEL.clip=await rotClip(SEL.clip,D.ax,deg);clipPreview();ghostDraw()})();return}
-    selRotate(D.ax,deg);return}
-  const [dx,dy,dz]=D.d;if(!dx&&!dy&&!dz){selUI();gizUpdate();return}
+    selRotate(D.ax,deg).then(()=>flushDirty());return}
+  const [dx,dy,dz]=D.d;if(!dx&&!dy&&!dz){if(D.box)D.box.position.copy(D.box0);if(D.mv)D.mv.position.copy(D.mv0);selUI();gizUpdate();flushDirty();return}
   if(D.t.kind==='ghost'){SEL.pt=[SEL.pt[0]+dx,SEL.pt[1]+dy,SEL.pt[2]+dz];ghostDraw();return}
-  if(D.box)D.box.position.copy(D.box0);SEL.tmp=1;try{selMove(dx,dy,dz)}finally{SEL.tmp=0}
+  if(D.box)D.box.position.copy(D.box0);if(D.mv)D.mv.position.copy(D.mv0);SEL.tmp=1;try{selMove(dx,dy,dz)}finally{SEL.tmp=0}
+  if(mvRAF)mvDraw();flushDirty();
 }
 addEventListener('pointerup',gizEnd,true);addEventListener('pointercancel',gizEnd,true);
 
@@ -1897,7 +1927,7 @@ const hideHint=()=>$('hint').classList.add('gone');setTimeout(hideHint,9000);ren
 
 /* demo */
 loop();
-window.__viewer={get pr(){return [prNow,prMove,slowN]},dev:()=>({addState,applyVis,buildChunk,chunks,applyOps,applyBuf,OpBuf,opPush,POOL,MQ,remeshBox,mvDraw,selRange,objSelect,drawIso,readBox,selDraw,recount,rebuild}),growTo,nbtShiftList,buildLitematic,EDIT,SEL,GIZ,selRotate,rotClip,clipXform,ROT,MIR,xformProps,selCopy,selDelete,selMove,pasteAt,editAt,undo,FP,fpEnter,fpExit,fpStep,openBuffer,loadPackFile,retexture,get M(){return M},render:()=>renderer.render(scene,camera),camera,controls};
+window.__viewer={get DRAG(){return DRAG},get pr(){return [prNow,prMove,slowN]},dev:()=>({addState,applyVis,buildChunk,chunks,applyOps,applyBuf,OpBuf,opPush,POOL,MQ,remeshBox,mvDraw,selRange,objSelect,drawIso,readBox,selDraw,recount,rebuild}),growTo,nbtShiftList,buildLitematic,EDIT,SEL,GIZ,selRotate,rotClip,clipXform,ROT,MIR,xformProps,selCopy,selDelete,selMove,pasteAt,editAt,undo,FP,fpEnter,fpExit,fpStep,openBuffer,loadPackFile,retexture,get M(){return M},render:()=>renderer.render(scene,camera),camera,controls};
 /* home screen + recent files (kept on this device) */
 const short=n=>n.replace(/\.litematic$/i,'');
 function showHome(on){document.body.classList.toggle('home',on);$('home').hidden=!on;if(on){if(FP.on)fpExit();panel(null);renderRecent()}req()}
