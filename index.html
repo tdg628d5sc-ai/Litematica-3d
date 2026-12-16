@@ -36,6 +36,7 @@ input[type=file]{position:absolute;opacity:0;width:1px;height:1px}
 #meta{font-size:13px;color:var(--soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* tool rail */
 #rail{position:fixed;left:calc(env(safe-area-inset-left) + 14px);top:50%;transform:translateY(-50%);border-radius:var(--r);padding:8px;display:flex;flex-direction:column;gap:4px}
+body.edit #rail{display:none}
 #rail .t{width:74px;min-height:62px;padding:6px 4px;flex-direction:column;gap:3px;border:0;background:transparent;font-size:13px;font-weight:500;color:var(--soft);border-radius:12px}
 #rail .t:hover{background:rgba(255,255,255,.08);color:var(--ink)}
 #rail .t.on{background:rgba(74,222,128,.16);color:var(--acc)}
