@@ -177,6 +177,12 @@ body.edit.selt #selbar{display:flex}
 #selbar .mv{display:flex;gap:4px;align-items:center;padding-left:8px;border-left:1px solid var(--line)}
 #selbar .mv b{font-size:13px;color:var(--soft);font-weight:500;margin-right:4px}
 #selbar button:disabled{opacity:.35;cursor:default}
+#selbar .axb{width:56px;height:34px;padding:0 5px;display:flex;align-items:center;justify-content:space-between;font-size:14px;font-weight:700;border-radius:10px;user-select:none;-webkit-user-select:none;touch-action:none}
+#selbar .axb i{font-style:normal;font-weight:400;opacity:.55;font-size:15px}
+#axX{color:#f87171}#axY{color:#4ade80}#axZ{color:#60a5fa}
+#selbar .axb.mm i:first-child,#selbar .axb.pp i:last-child{opacity:1}
+#selbar .axb.mm,#selbar .axb.pp{background:rgba(255,255,255,.14)}
+#selbar .mv .ib{height:34px}
 #sOk{background:var(--acc);color:var(--accInk);border-color:transparent}#sOk[hidden]{display:none}
 body.edit.hassel.lay #bottom{bottom:calc(env(safe-area-inset-bottom) + 210px)}
 body.fp #selbar{bottom:auto;top:calc(env(safe-area-inset-top) + 140px)}
@@ -317,9 +323,7 @@ body.fly #spd{display:flex}
   <button id="sDel" title="Löschen (Entf)"><svg viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>Löschen</button>
   <button id="sFill" title="Mit gewähltem Block füllen"><svg viewBox="0 0 24 24"><path d="M12 2.5l8.5 4.8v9.4L12 21.5l-8.5-4.8V7.3z"/><path d="M3.5 7.3L12 12l8.5-4.7M12 12v9.5"/></svg>Füllen</button>
   <span class="mv"><button class="ib mode" id="sMode" title="Zwischen Verschieben und Größe ändern umschalten">Verschieben</button>
-    <button class="ib" id="xm" title="−X (←)">X−</button><button class="ib" id="xp" title="+X (→)">X+</button>
-    <button class="ib" id="ym" title="Runter (Bild ab)">Y−</button><button class="ib" id="yp" title="Hoch (Bild auf)">Y+</button>
-    <button class="ib" id="zm" title="−Z (↑)">Z−</button><button class="ib" id="zp" title="+Z (↓)">Z+</button>
+    <button class="axb" id="axX" data-a="0" title="X: Linksklick = −X, Rechtsklick = +X (gedrückt halten = weiter). Am iPad: linke/rechte Hälfte tippen."><i>‹</i>X<i>›</i></button><button class="axb" id="axY" data-a="1" title="Y: Linksklick = runter, Rechtsklick = hoch (gedrückt halten = weiter)"><i>‹</i>Y<i>›</i></button><button class="axb" id="axZ" data-a="2" title="Z: Linksklick = −Z, Rechtsklick = +Z (gedrückt halten = weiter)"><i>‹</i>Z<i>›</i></button>
     <button class="ib" id="sStep" title="Schrittweite">1×</button></span>
   <button class="ib" id="sClr" aria-label="Auswahl aufheben" title="Auswahl aufheben (Esc)"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
 </div>
@@ -1295,7 +1299,16 @@ $('bEdit').onclick=()=>setEdit(!EDIT.on);
 $('tSel').onclick=()=>setTool('select');$('sCopy').onclick=selCopy;$('sDel').onclick=selDelete;$('sFill').onclick=selFill;$('sClr').onclick=()=>SEL.mv?mvCancel():selClear();
 for(const b of document.querySelectorAll('#clipc [data-r]'))b.onclick=()=>clipXform(ROT[b.dataset.r]);for(const b of document.querySelectorAll('#clipc [data-m]'))b.onclick=()=>clipXform(MIR[b.dataset.m]);
 $('sPaste').onclick=pasteKey;$('cPaste').onclick=pasteKey;$('cClr').onclick=()=>{SEL.clip=null;pasteCancel();selUI()};
-for(const [id,v] of [['xm',[-1,0,0]],['xp',[1,0,0]],['ym',[0,-1,0]],['yp',[0,1,0]],['zm',[0,0,-1]],['zp',[0,0,1]]])$(id).onclick=()=>selNudge(...v);
+for(const bt of document.querySelectorAll('.axb')){
+  // mouse: left = negative, right = positive; touch: left half = negative, right half = positive; hold to repeat
+  let tm=null;const stop=()=>{clearTimeout(tm);clearInterval(tm);tm=null};
+  bt.addEventListener('contextmenu',e=>e.preventDefault());
+  bt.addEventListener('pointerdown',e=>{if(bt.disabled)return;e.preventDefault();const rc=bt.getBoundingClientRect();
+    const sg=e.pointerType==='mouse'?(e.button===2?1:e.button===0?-1:0):(e.clientX-rc.left<rc.width/2?-1:1);if(!sg)return;
+    const v=[0,0,0];v[+bt.dataset.a]=sg;const go=()=>{if(!bt.disabled)selNudge(...v)};go();
+    bt.classList.add(sg>0?'pp':'mm');stop();tm=setTimeout(()=>{tm=setInterval(go,110)},380)});
+  for(const ev of ['pointerup','pointerleave','pointercancel'])bt.addEventListener(ev,()=>{stop();bt.classList.remove('pp','mm')});
+}
 $('sOk').onclick=()=>SEL.mv?mvCommit():selConfirm();
 $('sMode').onclick=()=>{SEL.mode=SEL.mode==='move'?'size':'move';selUI()};
 for(const b of document.querySelectorAll('#shapes button'))b.onclick=()=>{SEL.shape=b.dataset.s;shapeSave();if(SEL.shape==='free'||SEL.shape==='obj'){SEL.anchor=null;SEL.mask=null;selDraw()}else if(SEL.anchor)shapeApply();else selUI()};
@@ -1413,13 +1426,13 @@ function selUI(){selPos();
   const r=selRange(),show=EDIT.on&&(r||SEL.clip);document.body.classList.toggle('hassel',!!show);document.body.classList.toggle('selt',EDIT.on&&EDIT.tool==='select');shapeUI();
   if(r){const sx=r[3]-r[0]+1,sy=r[4]-r[1]+1,sz=r[5]-r[2]+1;$('sInfo').textContent=SFULL()?(SEL.ok?'':'Noch nicht bestätigt · ')+(SEL.anchor||SEL.shape==='obj'&&SEL.mask?SHAPE_N[SEL.shape]+' ':'')+sx+' × '+sy+' × '+sz+' · '+fmt(SEL.mask?SEL.mask.reduce((a,v)=>a+v,0):sx*sy*sz)+' Felder':(SEL.a?'Ecke 1 gesetzt, jetzt Ecke 2 ':'Ecke 2 gesetzt, jetzt Ecke 1 ')+(document.body.classList.contains('desk')?'(Ecke 1 = Linksklick, Ecke 2 = Rechtsklick)':'antippen')}
   else $('sInfo').textContent=SEL.clip?'Zwischenablage: '+SEL.clip.sx+' × '+SEL.clip.sy+' × '+SEL.clip.sz:SEL.shape==='obj'?'Klicke ein Objekt an, z. B. ein Haus, einen Baum oder ein Feld':SEL.shape==='free'?(document.body.classList.contains('desk')?'Linksklick = Ecke 1, Rechtsklick = Ecke 2':'Zwei Ecken antippen'):'Tippe auf eine Fläche, um die Form dort aufzustellen';
-  const full=!!(r&&SFULL()&&SEL.ok);for(const id of ['sCopy','sDel','sFill'])$(id).disabled=!full;for(const id of ['xm','xp','ym','yp','zm','zp'])$(id).disabled=!(SFULL()&&(SEL.ok||SEL.mode==='size'));
+  const full=!!(r&&SFULL()&&SEL.ok);for(const id of ['sCopy','sDel','sFill'])$(id).disabled=!full;for(const id of ['axX','axY','axZ'])$(id).disabled=!(SFULL()&&(SEL.ok||SEL.mode==='size'));
   $('sOk').hidden=!(SFULL()&&!SEL.ok||SEL.mv);$('sOk').lastChild.textContent=SEL.mv?'Verschieben bestätigen':'Bestätigen';if(SEL.mv)for(const id of ['sCopy','sDel','sFill'])$(id).disabled=true;
   $('sPaste').disabled=!SEL.clip;const pm=EDIT.tool==='paste';$('sPaste').classList.toggle('on',pm);$('cPaste').classList.toggle('on',pm);
   const pl=pm?(SEL.pt?'Hier einfügen':'Stelle antippen …'):'Einfügen';$('cPaste').querySelector('span').textContent=pl;$('sPaste').lastChild.textContent=pl;
   document.body.classList.toggle('hasclip',!!(EDIT.on&&SEL.clip));
   $('sMode').textContent=SEL.mode==='move'?'Verschieben':'Größe';$('sMode').classList.toggle('on',SEL.mode==='size');
-  if(pm){for(const id of ['xm','xp','ym','yp','zm','zp'])$(id).disabled=!SEL.pt}$('sStep').textContent=SEL.step+'×';
+  if(pm){for(const id of ['axX','axY','axZ'])$(id).disabled=!SEL.pt}$('sStep').textContent=SEL.step+'×';
 }
 function selClear(){if(SEL.mv){SEL.mv=null;mvDraw()}SEL.a=SEL.b=SEL.mask=SEL.anchor=null;SEL.ok=false;selDraw()}
 function remeshBox(x0,y0,z0,x1,y1,z1){
