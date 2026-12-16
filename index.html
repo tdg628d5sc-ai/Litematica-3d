@@ -1195,8 +1195,8 @@ function setBlock(x,y,z,b){
   EDIT.undo.push([{i,a,b}]);if(EDIT.undo.length>500)EDIT.undo.shift();EDIT.redo=[];
   setBlocks([{i,b}]);return true;
 }
-function undo(){const a=EDIT.undo.pop();if(!a)return;EDIT.redo.push(a);setBlocks(a.slice().reverse().map(o=>({i:o.i,b:o.a})))}
-function redo(){const a=EDIT.redo.pop();if(!a)return;EDIT.undo.push(a);setBlocks(a.map(o=>({i:o.i,b:o.b})))}
+function undo(){if(SEL.mv){mvCancel();return}const a=EDIT.undo.pop();if(!a)return;EDIT.redo.push(a);setBlocks(a.slice().reverse().map(o=>({i:o.i,b:o.a})))}
+function redo(){if(SEL.mv)return;const a=EDIT.redo.pop();if(!a)return;EDIT.undo.push(a);setBlocks(a.map(o=>({i:o.i,b:o.b})))}
 function flash(x,y,z){if(sel){scene.remove(sel)}sel=new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(1.04,1.04,1.04)),new THREE.LineBasicMaterial({color:0xfde047}));sel.position.set(x+.5+group.position.x,y+.5,z+.5+group.position.z);scene.add(sel);req()}
 function adjOf(hit){const n=hit[4]||[0,1,0];return [hit[0]+n[0],hit[1]+n[1],hit[2]+n[2]]}
 function airPoint(o,d){
@@ -1237,7 +1237,7 @@ function editUI(){
   $('sCurSw').style.cssText=$('eCurSw').style.cssText;$('sCurN').textContent=EDIT.cur?stateLabel(P):'Block';$('sUndo').disabled=$('eUndo').disabled;$('sRedo').disabled=$('eRedo').disabled;
 }
 function setEdit(on){
-  if(on&&!M)return;if(!on){if(SEL.mv){SEL.mv=null;mvDraw()}SEL.a=SEL.b=null;SEL.pt=null;if(SEL.ghost)ghostDraw();EDIT.tool='none';document.body.classList.remove('bldt')}EDIT.on=on;document.body.classList.toggle('edit',on);$('bEdit').classList.toggle('on',on);
+  if(on&&!M)return;if(!on){if(SEL.mv)mvDrop();SEL.a=SEL.b=null;SEL.pt=null;if(SEL.ghost)ghostDraw();EDIT.tool='none';document.body.classList.remove('bldt')}EDIT.on=on;document.body.classList.toggle('edit',on);$('bEdit').classList.toggle('on',on);
   $('info').style.display='none';if(sel){scene.remove(sel);sel=null}
   deskUI();editUI();selDraw();req();
 }
@@ -1297,7 +1297,7 @@ async function buildLitematic(){
   else{if(!window.pako)await new Promise((ok,err)=>{const s=document.createElement('script');s.src='lib/pako.min.js';s.onload=ok;s.onerror=err;document.head.appendChild(s)});gz=pako.gzip(raw)}
   return gz;
 }
-async function saveFile(){
+async function saveFile(){if(SEL.mv){toast('Bestätige zuerst das Verschieben/Drehen mit Enter.');return}
   if(!M)return;
   prog('Speichere …',.3);
   try{
@@ -1452,7 +1452,7 @@ function selUI(){selPos();
   $('sMode').textContent=SEL.mode==='move'?'Verschieben':'Größe';$('sMode').classList.toggle('on',SEL.mode==='size');
   if(pm){for(const id of ['axX','axY','axZ'])$(id).disabled=!SEL.pt}if(document.activeElement!==$('sStep'))$('sStep').value=SEL.step;
 }
-function selClear(){if(SEL.mv){SEL.mv=null;mvDraw()}SEL.a=SEL.b=SEL.mask=SEL.anchor=null;SEL.ok=false;selDraw()}
+function selClear(){if(SEL.mv)mvDrop();SEL.a=SEL.b=SEL.mask=SEL.anchor=null;SEL.ok=false;selDraw()}
 function remeshBox(x0,y0,z0,x1,y1,z1){
   const set=new Set(),cl=(v,m)=>Math.max(0,Math.min(m-1,v));
   const X0=Math.floor(cl(x0-1,M.SX)/CS),X1=Math.floor(cl(x1+1,M.SX)/CS),Y0=Math.floor(cl(y0-1,M.SY)/CS),Y1=Math.floor(cl(y1+1,M.SY)/CS),Z0=Math.floor(cl(z0-1,M.SZ)/CS),Z1=Math.floor(cl(z1+1,M.SZ)/CS);
@@ -1524,25 +1524,40 @@ async function selRotate(ax,deg){
   if(!deg)return;const r=selRange();needOk.mv=1;const blocked=!r||!SFULL()||needOk();needOk.mv=0;if(blocked)return;
   const first=!SEL.mv;if(first)mvStart(r);
   const c=await rotClip(SEL.mv.clip,ax,deg),ctr=[0,1,2].map(i=>r[i]+(r[i+3]-r[i]+1)/2),n=[c.sx,c.sy,c.sz],lo=n.map((v,i)=>Math.round(ctr[i]-v/2));
-  if(lo.some((v,i)=>v<0||v+n[i]>[M.SX,M.SY,M.SZ][i])){if(first)SEL.mv=null;toast('So gedreht passt es nicht mehr ins Schematic');selDraw();return}
+  if(lo.some((v,i)=>v<0||v+n[i]>[M.SX,M.SY,M.SZ][i])){if(first)mvDrop();toast('So gedreht passt es nicht mehr ins Schematic');selDraw();return}
   SEL.mv.clip=c;SEL.mv.rot=(SEL.mv.rot||0)+1;SEL.a=lo;SEL.b=lo.map((v,i)=>v+n[i]-1);SEL.anchor=null;
   let has=false;const mk=new Uint8Array(c.d.length);for(let i=0;i<c.d.length;i++){if(c.d[i]===SKIP)has=true;else mk[i]=1}SEL.mask=has?mk:null;
   if(first)toast('Vorschau: Mit Enter oder „Bestätigen“ übernehmen, Esc bricht ab.');
   mvDraw();selDraw();
 }
+function rawWrite(list){// write blocks without undo (for previews); returns the old values
+  if(!list.length)return [];const old=[];let x0=1e9,y0=1e9,z0=1e9,x1=-1,y1=-1,z1=-1;
+  for(const [i,b] of list){old.push([i,M.vol[i]]);M.vol[i]=b;const x=i%M.SX,t=(i-x)/M.SX,z=t%M.SZ,y=(t-z)/M.SZ;if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;if(z<z0)z0=z;if(z>z1)z1=z}
+  remeshBox(x0,y0,z0,x1,y1,z1);return old.reverse();
+}
+function mvRevert(){const mv=SEL.mv;if(mv&&mv.prev){rawWrite(mv.prev);mv.prev=null}}
+function mvDrop(){mvRevert();SEL.mv=null;mvDraw()}
 function mvDraw(){
+  // live preview: the object really appears at the new place (blocks in the way stay until confirmed, shown orange)
   if(SEL.mvG){scene.remove(SEL.mvG);SEL.mvG.traverse(o=>{if(o.geometry)o.geometry.dispose()});SEL.mvG=null}
-  const r=selRange();if(!SEL.mv||!r){req();return}
-  SEL.mvG=voxGhost(SEL.mv.clip,[r[0],r[1],r[2]],0xf59e0b);scene.add(SEL.mvG);req();
+  const mv=SEL.mv,r=selRange();if(!mv||!r){req();return}
+  mvRevert();const c=mv.clip,o=mv.orig,ops=new Map();let k=0;
+  for(let y=0;y<o.sy;y++)for(let z=0;z<o.sz;z++)for(let x=0;x<o.sx;x++){if(o.d[k++]!==SKIP)ops.set(IDX(mv.from[0]+x,mv.from[1]+y,mv.from[2]+z),0)}
+  const bl=new Uint16Array(c.d.length).fill(SKIP);let nb=0;k=0;
+  for(let y=0;y<c.sy;y++)for(let z=0;z<c.sz;z++)for(let x=0;x<c.sx;x++,k++){const v=c.d[k];if(v===SKIP)continue;const i=IDX(r[0]+x,r[1]+y,r[2]+z);
+    if(ops.has(i)||!M.vol[i]){if(v||ops.has(i))ops.set(i,v)}else if(v&&M.vol[i]!==v){bl[k]=v;nb++}}
+  mv.prev=rawWrite([...ops]);
+  if(nb){SEL.mvG=voxGhost({sx:c.sx,sy:c.sy,sz:c.sz,d:bl},[r[0],r[1],r[2]],0xf59e0b);scene.add(SEL.mvG)}
+  req();
 }
 function mvCommit(){
-  const mv=SEL.mv;if(!mv)return;const r=selRange(),c=mv.clip,o=mv.orig,m=new Map();let k=0;
+  const mv=SEL.mv;if(!mv)return;mvRevert();const r=selRange(),c=mv.clip,o=mv.orig,m=new Map();let k=0;
   for(let y=0;y<o.sy;y++)for(let z=0;z<o.sz;z++)for(let x=0;x<o.sx;x++){if(o.d[k++]!==SKIP)m.set(IDX(mv.from[0]+x,mv.from[1]+y,mv.from[2]+z),0)}
   const soft=c.d.includes(SKIP);// object copies: their inner air clears objects in the way, but not ground or plants
   k=0;for(let y=0;y<c.sy;y++)for(let z=0;z<c.sz;z++)for(let x=0;x<c.sx;x++){const v=c.d[k++];if(v===SKIP)continue;const i=IDX(r[0]+x,r[1]+y,r[2]+z);if(!v&&soft&&!m.has(i)&&objClass(M.vol[i])<3)continue;m.set(i,v)}
   const rot=mv.rot;SEL.mv=null;mvDraw();applyOps([...m].map(([i,b])=>({i,b})));selDraw();toast(rot?'Gedreht und übernommen':'Verschoben');
 }
-function mvCancel(quiet){const mv=SEL.mv;if(!mv)return;SEL.a=mv.a0;SEL.b=mv.b0;SEL.anchor=mv.anc0;SEL.mask=mv.mask0;SEL.mv=null;mvDraw();selDraw();if(!quiet)toast('Verschieben abgebrochen')}
+function mvCancel(quiet){const mv=SEL.mv;if(!mv)return;mvRevert();SEL.a=mv.a0;SEL.b=mv.b0;SEL.anchor=mv.anc0;SEL.mask=mv.mask0;SEL.mv=null;mvDraw();selDraw();if(!quiet)toast('Verschieben abgebrochen')}
 function voxGhost(c,t,col){
   const g=new THREE.Group(),{sx,sy,sz}=c;
   const sh=[],has=(x,y,z)=>{if(x<0||y<0||z<0||x>=sx||y>=sy||z>=sz)return false;const v=c.d[(y*sz+z)*sx+x];return v&&v!==SKIP};
