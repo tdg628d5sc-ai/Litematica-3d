@@ -156,6 +156,8 @@ body.side #clipc{right:calc(env(safe-area-inset-right) + 398px)}
 #clipc svg{width:18px;height:18px}
 #clipcv{width:220px;height:150px;align-self:center;border-radius:10px;background:rgba(0,0,0,.22)}
 #clipi{font-size:13px;color:var(--soft);text-align:center}
+#clipc .crow{display:flex;align-items:center;gap:4px}#clipc .crow b{flex:1;font-size:13px;font-weight:500;color:var(--soft)}
+#clipc .crow .ib{width:50px;height:34px;font-size:13px;padding:0}
 #clipc .pri{justify-content:center;gap:6px}
 #cPaste.on,#sPaste.on{background:#60a5fa;color:#0b1420;border-color:transparent}
 #selbar .mv .mode{width:auto;padding:0 10px}
@@ -291,6 +293,8 @@ body.fly #spd{display:flex}
 </div>
 <div id="clipc" class="glass" aria-label="Zwischenablage"><div class="chd"><b>Zwischenablage</b><button class="ib" id="cClr" aria-label="Zwischenablage leeren" title="Zwischenablage leeren"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
   <canvas id="clipcv" width="440" height="300"></canvas><div id="clipi"></div>
+  <div class="crow"><b>Drehen</b><button class="ib" data-r="y" title="Um die senkrechte Achse drehen (90°)">↻ Y</button><button class="ib" data-r="x" title="Um die X-Achse kippen (90°)">↻ X</button><button class="ib" data-r="z" title="Um die Z-Achse kippen (90°)">↻ Z</button></div>
+  <div class="crow"><b>Spiegeln</b><button class="ib" data-m="x" title="Links/rechts spiegeln (X)">⇋ X</button><button class="ib" data-m="y" title="Oben/unten spiegeln (Y)">⇅ Y</button><button class="ib" data-m="z" title="Vorne/hinten spiegeln (Z)">⇋ Z</button></div>
   <button id="cPaste" class="pri"><svg viewBox="0 0 24 24"><rect x="6" y="5" width="12" height="16" rx="2"/><path d="M9 5V3.5h6V5"/></svg><span>Einfügen</span></button></div>
 <div id="selbar" class="glass" aria-label="Auswahl">
   <div id="shrow"><span class="seg" id="shapes">
@@ -1286,6 +1290,7 @@ async function saveFile(){
 }
 $('bEdit').onclick=()=>setEdit(!EDIT.on);
 $('tSel').onclick=()=>setTool('select');$('sCopy').onclick=selCopy;$('sDel').onclick=selDelete;$('sFill').onclick=selFill;$('sClr').onclick=selClear;
+for(const b of document.querySelectorAll('#clipc [data-r]'))b.onclick=()=>clipXform(ROT[b.dataset.r]);for(const b of document.querySelectorAll('#clipc [data-m]'))b.onclick=()=>clipXform(MIR[b.dataset.m]);
 $('sPaste').onclick=pasteKey;$('cPaste').onclick=pasteKey;$('cClr').onclick=()=>{SEL.clip=null;pasteCancel();selUI()};
 for(const [id,v] of [['xm',[-1,0,0]],['xp',[1,0,0]],['ym',[0,-1,0]],['yp',[0,1,0]],['zm',[0,0,-1]],['zp',[0,0,1]]])$(id).onclick=()=>selNudge(...v);
 $('sMode').onclick=()=>{SEL.mode=SEL.mode==='move'?'size':'move';selUI()};
@@ -1454,6 +1459,37 @@ function ghostDraw(){
     g.position.set(t[0]+sx/2+group.position.x,t[1]+sy/2,t[2]+sz/2+group.position.z);scene.add(g);SEL.ghost=g}
   selUI();req();
 }
+/* rotate / mirror the clipboard, including block states */
+const DIRV={east:[1,0,0],west:[-1,0,0],up:[0,1,0],down:[0,-1,0],south:[0,0,1],north:[0,0,-1]};
+const mulR=(R,v)=>[R[0][0]*v[0]+R[0][1]*v[1]+R[0][2]*v[2],R[1][0]*v[0]+R[1][1]*v[1]+R[1][2]*v[2],R[2][0]*v[0]+R[2][1]*v[1]+R[2][2]*v[2]];
+const dirOf=v=>Object.keys(DIRV).find(k=>DIRV[k][0]===v[0]&&DIRV[k][1]===v[1]&&DIRV[k][2]===v[2]);
+function xformProps(name,pr,R){
+  const det=R[0][0]*(R[1][1]*R[2][2]-R[1][2]*R[2][1])-R[0][1]*(R[1][0]*R[2][2]-R[1][2]*R[2][0])+R[0][2]*(R[1][0]*R[2][1]-R[1][1]*R[2][0]);
+  const md=d=>dirOf(mulR(R,DIRV[d])),o={...pr},n=name.replace('minecraft:','');
+  if(pr.facing&&DIRV[pr.facing]){const f=md(pr.facing);const horizOnly=/stairs|door|bed|chest|furnace|button|lever|ladder|wall_|_head$|anvil|pumpkin|lantern|repeater|comparator|fence_gate|cocoa|tripwire_hook|banner|sign/.test(n)&&!/^(observer|dispenser|dropper|piston|sticky_piston|hopper|end_rod|barrel|shulker)/.test(n);if(!(horizOnly&&(f==='up'||f==='down')))o.facing=f}
+  if(pr.axis){const v={x:[1,0,0],y:[0,1,0],z:[0,0,1]}[pr.axis],w=mulR(R,v).map(Math.abs);o.axis=w[0]?'x':w[1]?'y':'z'}
+  const sides=['north','south','east','west','up','down'].filter(k=>k in pr);
+  if(sides.length>=2)for(const k of sides){const t=md(k);if(t in pr||['north','south','east','west'].includes(t))o[t]=pr[k]}
+  if(sides.length>=2)for(const k of sides)if(!sides.map(md).includes(k))o[k]=/wall/.test(n)?'none':'false';
+  if(pr.rotation!==undefined){const a=(+pr.rotation)*Math.PI/8,v=[-Math.sin(a),0,Math.cos(a)],w=mulR(R,v);if(Math.abs(w[1])<.5){let r=Math.round(Math.atan2(-w[0],w[2])/(Math.PI/8));o.rotation=String(((r%16)+16)%16)}}
+  const flipY=mulR(R,[0,1,0])[1]<0;
+  if(flipY){if(pr.half==='top'||pr.half==='bottom')o.half=pr.half==='top'?'bottom':'top';if(pr.type==='top'||pr.type==='bottom')o.type=pr.type==='top'?'bottom':'top'}
+  if(det<0){if(pr.hinge)o.hinge=pr.hinge==='left'?'right':'left';if(pr.shape&&/left|right/.test(pr.shape)&&/stairs/.test(n))o.shape=pr.shape.replace(/left|right/,m=>m==='left'?'right':'left')}
+  if(pr.shape&&/rail/.test(n)){const tk=pr.shape.split('_');if(tk[0]==='ascending'){const d=md(tk[1]);if(d&&DIRV[d][1]===0)o.shape='ascending_'+d}else if(tk.length===2){const a=md(tk[0]),b=md(tk[1]);if(a&&b&&!DIRV[a][1]&&!DIRV[b][1]){const ord=['north','south','east','west'];let p=[a,b].sort((u,v)=>ord.indexOf(u)-ord.indexOf(v));if((p[0]==='north'&&p[1]==='south')||(p[0]==='east'&&p[1]==='west'))o.shape=p.join('_');else o.shape=p.join('_')}}}
+  return o;
+}
+async function clipXform(R){
+  const c=SEL.clip;if(!c)return;const {sx,sy,sz,d}=c;
+  const corners=[[0,0,0],[sx-1,sy-1,sz-1]].map(v=>mulR(R,v)),mn=[0,1,2].map(i=>Math.min(corners[0][i],corners[1][i]));
+  const nd=mulR(R,[sx,sy,sz]).map(Math.abs),[nx,ny,nz]=nd,out=new Uint16Array(nx*ny*nz).fill(0);
+  const cache=new Map();let k=0;
+  for(let y=0;y<sy;y++)for(let z=0;z<sz;z++)for(let x=0;x<sx;x++){let v=d[k++];
+    if(v&&v!==SKIP){let nv=cache.get(v);if(nv===undefined){const P=M.pal[v];const pr=P.props||{};nv=Object.keys(pr).length?await addState(P.id,xformProps(P.id,pr,R)):v;cache.set(v,nv)}v=nv}
+    const p=mulR(R,[x,y,z]);out[((p[1]-mn[1])*nz+(p[2]-mn[2]))*nx+(p[0]-mn[0])]=v}
+  SEL.clip={sx:nx,sy:ny,sz:nz,d:out};clipPreview();if(SEL.pt)ghostDraw();
+}
+const ROT={y:[[0,0,-1],[0,1,0],[1,0,0]],x:[[1,0,0],[0,0,-1],[0,1,0]],z:[[0,-1,0],[1,0,0],[0,0,1]]};
+const MIR={x:[[-1,0,0],[0,1,0],[0,0,1]],y:[[1,0,0],[0,-1,0],[0,0,1]],z:[[1,0,0],[0,1,0],[0,0,-1]]};
 function clipPreview(){
   const c=SEL.clip,cv=$('clipcv');if(!c||!cv)return;const g=cv.getContext('2d');g.clearRect(0,0,cv.width,cv.height);
   const {sx,sy,sz,d}=c,has=(x,y,z)=>{if(x<0||y<0||z<0||x>=sx||y>=sy||z>=sz)return false;const v=d[(y*sz+z)*sx+x];return v&&v!==SKIP&&M.pal[v]&&!M.pal[v].air};
@@ -1537,7 +1573,7 @@ const hideHint=()=>$('hint').classList.add('gone');setTimeout(hideHint,9000);ren
 
 /* demo */
 loop();
-window.__viewer={buildLitematic,EDIT,SEL,selCopy,selDelete,selMove,pasteAt,editAt,undo,FP,fpEnter,fpExit,fpStep,openBuffer,loadPackFile,retexture,get M(){return M},render:()=>renderer.render(scene,camera),camera,controls};
+window.__viewer={buildLitematic,EDIT,SEL,clipXform,ROT,MIR,xformProps,selCopy,selDelete,selMove,pasteAt,editAt,undo,FP,fpEnter,fpExit,fpStep,openBuffer,loadPackFile,retexture,get M(){return M},render:()=>renderer.render(scene,camera),camera,controls};
 /* home screen + recent files (kept on this device) */
 const short=n=>n.replace(/\.litematic$/i,'');
 function showHome(on){document.body.classList.toggle('home',on);$('home').hidden=!on;if(on){if(FP.on)fpExit();panel(null);renderRecent()}req()}
