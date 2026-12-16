@@ -1496,8 +1496,8 @@ function selMove(dx,dy,dz){
   // moving only shows a preview; blocks are written when the move is confirmed (Enter)
   const r=selRange();needOk.mv=1;const blocked=!r||!SFULL()||needOk();needOk.mv=0;if(blocked)return;dx*=(SEL.tmp||SEL.step);dy*=(SEL.tmp||SEL.step);dz*=(SEL.tmp||SEL.step);
   const n=[r[0]+dx,r[1]+dy,r[2]+dz,r[3]+dx,r[4]+dy,r[5]+dz];
-  if(n[0]<0||n[1]<0||n[2]<0||n[3]>=M.SX||n[4]>=M.SY||n[5]>=M.SZ){toast('Weiter geht es nicht: Rand des Schematics');return}
-  if(!SEL.mv){mvStart(r);toast('Vorschau: Mit Enter oder „Verschieben bestätigen“ übernehmen, Esc bricht ab.')}
+  let r2=r;if(n[0]<0||n[1]<0||n[2]<0||n[3]>=M.SX||n[4]>=M.SY||n[5]>=M.SZ){const off=growTo([n[0],n[1],n[2]],[n[3],n[4],n[5]]);if(!off)return;for(let i=0;i<6;i++)n[i]+=off[i%3];r2=selRange()}
+  if(!SEL.mv){mvStart(r2);toast('Vorschau: Mit Enter oder „Verschieben bestätigen“ übernehmen, Esc bricht ab.')}
   if(SEL.anchor)SEL.anchor=[SEL.anchor[0]+dx,SEL.anchor[1]+dy,SEL.anchor[2]+dz];
   SEL.a=[n[0],n[1],n[2]];SEL.b=[n[3],n[4],n[5]];
   const t=[n[0],n[1],n[2]],f=SEL.mv.from;if(!SEL.mv.rot&&t[0]===f[0]&&t[1]===f[1]&&t[2]===f[2]){mvCancel(true);return}
@@ -1524,7 +1524,7 @@ async function selRotate(ax,deg){
   if(!deg)return;const r=selRange();needOk.mv=1;const blocked=!r||!SFULL()||needOk();needOk.mv=0;if(blocked)return;
   const first=!SEL.mv;if(first)mvStart(r);
   const c=await rotClip(SEL.mv.clip,ax,deg),ctr=[0,1,2].map(i=>r[i]+(r[i+3]-r[i]+1)/2),n=[c.sx,c.sy,c.sz],lo=n.map((v,i)=>Math.round(ctr[i]-v/2));
-  if(lo.some((v,i)=>v<0||v+n[i]>[M.SX,M.SY,M.SZ][i])){if(first)mvDrop();toast('So gedreht passt es nicht mehr ins Schematic');selDraw();return}
+  if(lo.some((v,i)=>v<0||v+n[i]>[M.SX,M.SY,M.SZ][i])){const off=growTo(lo,lo.map((v,i)=>v+n[i]-1));if(!off){if(first)mvDrop();selDraw();return}for(let i=0;i<3;i++)lo[i]+=off[i]}
   SEL.mv.clip=c;SEL.mv.rot=(SEL.mv.rot||0)+1;SEL.a=lo;SEL.b=lo.map((v,i)=>v+n[i]-1);SEL.anchor=null;
   let has=false;const mk=new Uint8Array(c.d.length);for(let i=0;i<c.d.length;i++){if(c.d[i]===SKIP)has=true;else mk[i]=1}SEL.mask=has?mk:null;
   if(first)toast('Vorschau: Mit Enter oder „Bestätigen“ übernehmen, Esc bricht ab.');
@@ -1567,8 +1567,60 @@ function voxGhost(c,t,col){
     for(let i=0;i<N;i++){mt.makeTranslation(sh[i*3]-sx/2+.5,sh[i*3+1]-sy/2+.5,sh[i*3+2]-sz/2+.5);im.setMatrixAt(i,mt)}im.renderOrder=4;g.add(im)}
   g.position.set(t[0]+sx/2+group.position.x,t[1]+sy/2,t[2]+sz/2+group.position.z);return g;
 }
+/* ---------------- grow the schematic when something goes past its edge ---------------- */
+function nbtShiftList(u,off){
+  // u = raw NBT list payload (elemType, length, elements). Shifts x/y/z ints and Pos doubles of each compound element.
+  u=u.slice();const dv=new DataView(u.buffer,u.byteOffset,u.byteLength);let p=0;
+  const str=()=>{const n=dv.getUint16(p);const s=new TextDecoder().decode(u.subarray(p+2,p+2+n));p+=2+n;return s};
+  const skip=t=>{switch(t){case 1:p+=1;break;case 2:p+=2;break;case 3:case 5:p+=4;break;case 4:case 6:p+=8;break;
+    case 7:p+=4+dv.getInt32(p);break;case 8:p+=2+dv.getUint16(p);break;case 11:p+=4+4*dv.getInt32(p);break;case 12:p+=4+8*dv.getInt32(p);break;
+    case 9:{const et=dv.getUint8(p),n=dv.getInt32(p+1);p+=5;for(let i=0;i<n;i++)skip(et);break}
+    case 10:for(;;){const tt=dv.getUint8(p++);if(!tt)break;str();skip(tt)}break;default:throw new Error('NBT '+t)}};
+  const et=dv.getUint8(p),n=dv.getInt32(p+1);p+=5;
+  if(et!==10){for(let i=0;i<n;i++)skip(et);return u}
+  for(let i=0;i<n;i++)for(;;){const tt=dv.getUint8(p++);if(!tt)break;const k=str();const ax='xyz'.indexOf(k);
+    if(tt===3&&ax>=0&&k.length===1){dv.setInt32(p,dv.getInt32(p)+off[ax]);p+=4;continue}
+    if(tt===9&&k==='Pos'&&dv.getUint8(p)===6&&dv.getInt32(p+1)===3){for(let j=0;j<3;j++){const q=p+5+8*j;dv.setFloat64(q,dv.getFloat64(q)+off[j])}p+=29;continue}
+    skip(tt)}
+  return u;
+}
+function growTo(lo,hi){
+  // makes the schematic big enough for the box lo..hi (may be negative). Returns the offset all old coordinates moved by, or null.
+  const S=[M.SX,M.SY,M.SZ],nlo=lo.map(v=>Math.min(0,v)),nhi=hi.map((v,i)=>Math.max(S[i]-1,v)),off=nlo.map(v=>-v),N=nhi.map((v,i)=>v-nlo[i]+1);
+  if(!off.some(Boolean)&&N.every((v,i)=>v===S[i]))return [0,0,0];
+  if(N.some(v=>v>4096)||N[0]*N[1]*N[2]>80e6){toast('Größer kann das Schematic nicht werden');return null}
+  mvRevert();
+  const [SX,SY,SZ]=S,[NX,NY,NZ]=N,ov=M.vol,nv=new Uint16Array(NX*NY*NZ);
+  for(let y=0;y<SY;y++)for(let z=0;z<SZ;z++){const s=(y*SZ+z)*SX;nv.set(ov.subarray(s,s+SX),((y+off[1])*NZ+z+off[2])*NX+off[0])}
+  const map=i=>{const x=i%SX,t=(i-x)/SX,z=t%SZ,y=(t-z)/SZ;return ((y+off[1])*NZ+z+off[2])*NX+x+off[0]};
+  for(const st of [EDIT.undo,EDIT.redo])for(const rec of st)for(const o of rec)o.i=map(o.i);
+  if(M.raw)for(const k in M.raw){try{M.raw[k]=nbtShiftList(M.raw[k],off)}catch(e){console.warn('raw',k,e)}}
+  M.origin=(M.origin||[0,0,0]).map((v,i)=>v-off[i]);
+  const allY=M.hi===SY-1&&M.lo===0;
+  M.vol=nv;M.SX=NX;M.SY=NY;M.SZ=NZ;
+  // meshes
+  for(const c of chunks)for(const m of c.meshes){group.remove(m);m.geometry.dispose()}
+  chunks=[];for(let cy=0;cy<Math.ceil(NY/CS);cy++)for(let cz=0;cz<Math.ceil(NZ/CS);cz++)for(let cx=0;cx<Math.ceil(NX/CS);cx++)chunks.push({cx,cy,cz,meshes:[],key:null});
+  const g0=group.position.clone();group.position.set(-NX/2,0,-NZ/2);group.updateMatrixWorld(true);
+  const sh=new THREE.Vector3(off[0]+group.position.x-g0.x,off[1],off[2]+group.position.z-g0.z);camera.position.add(sh);controls.target.add(sh);controls.update();
+  if(FP.pos)FP.pos.add(new THREE.Vector3(off[0],off[1],off[2]));
+  if(frame){scene.remove(frame);frame.geometry.dispose()}
+  frame=new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(NX,NY,NZ)),new THREE.LineBasicMaterial({color:0xffffff,transparent:true,opacity:.35}));frame.position.set(0,NY/2,0);scene.add(frame);
+  if(sel){scene.remove(sel);sel=null}$('info').style.display='none';
+  camera.far=Math.max(camera.far,Math.max(NX,NY,NZ)*20);camera.updateProjectionMatrix();controls.maxDistance=Math.max(controls.maxDistance,Math.max(NX,NY,NZ)*5);
+  const sl=$('ySl');sl.max=NY-1;if(allY){sl.value=NY-1;M.lo=0;M.hi=NY-1}else{M.lo+=off[1];M.hi+=off[1];sl.value=+sl.value+off[1]}updY(false);
+  // selection / previews
+  const a3=v=>v&&[v[0]+off[0],v[1]+off[1],v[2]+off[2]];
+  SEL.a=a3(SEL.a);SEL.b=a3(SEL.b);SEL.anchor=a3(SEL.anchor);SEL.pt=a3(SEL.pt);
+  if(SEL.mv){const mv=SEL.mv;mv.from=a3(mv.from);mv.a0=a3(mv.a0);mv.b0=a3(mv.b0);mv.anc0=a3(mv.anc0)}
+  for(const c of chunks){const k=chunkKey(c);c.meshes=k==='x'?[]:buildChunk(c.cx,c.cy,c.cz);for(const m of c.meshes)group.add(m);c.key=k}
+  M.dirty=true;titleUI();if(SEL.ghost)ghostDraw();
+  toast('Schematic vergrößert auf '+NX+' × '+NY+' × '+NZ);req();
+  return off;
+}
 function pasteAt(t){
-  const c=SEL.clip;if(!c)return;const soft=c.d.includes(SKIP);const ops=[];let k=0;
+  const c=SEL.clip;if(!c)return;
+  if(t[0]<0||t[1]<0||t[2]<0||t[0]+c.sx>M.SX||t[1]+c.sy>M.SY||t[2]+c.sz>M.SZ){const off=growTo(t,[t[0]+c.sx-1,t[1]+c.sy-1,t[2]+c.sz-1]);if(!off)return;t=t.map((v,i)=>v+off[i])}const soft=c.d.includes(SKIP);const ops=[];let k=0;
   for(let y=0;y<c.sy;y++)for(let z=0;z<c.sz;z++)for(let x=0;x<c.sx;x++){const v=c.d[k++];const X=t[0]+x,Y=t[1]+y,Z=t[2]+z;if(v===SKIP||!v&&soft&&objClass(M.vol[IDX(Math.min(X,M.SX-1),Math.min(Y,M.SY-1),Math.min(Z,M.SZ-1))])<3||X<0||Y<0||Z<0||X>=M.SX||Y>=M.SY||Z>=M.SZ)continue;ops.push({i:IDX(X,Y,Z),b:v})}
   const n=applyOps(ops);SEL.a=[t[0],t[1],t[2]];SEL.b=[Math.min(M.SX-1,t[0]+c.sx-1),Math.min(M.SY-1,t[1]+c.sy-1),Math.min(M.SZ-1,t[2]+c.sz-1)];SEL.anchor=null;SEL.ok=true;
   {let has=false;const ex=SEL.b[0]-SEL.a[0]+1,ey=SEL.b[1]-SEL.a[1]+1,ez=SEL.b[2]-SEL.a[2]+1,mk=new Uint8Array(ex*ey*ez);let q=0;for(let y=0;y<ey;y++)for(let z=0;z<ez;z++)for(let x=0;x<ex;x++,q++){const v=c.d[(y*c.sz+z)*c.sx+x];if(v===SKIP)has=true;else mk[q]=1}SEL.mask=has?mk:null}
@@ -1686,7 +1738,7 @@ addEventListener('pointermove',e=>{
     const th=deg*Math.PI/180;for(const o of [D.box,D.mv]){if(!o)continue;o.rotation.set(0,0,0);o.rotation[D.ax]=th}
     $('sInfo').textContent='Drehen um '+D.ax.toUpperCase()+': '+deg+'°';req();return}
   let d=[0,0,0];if(D.axis==='xz'){d[0]=Math.round(p[0]-D.p0[0]);d[2]=Math.round(p[1]-D.p0[1])}else d['xyz'.indexOf(D.axis)]=Math.round(p[0]-D.p0[0]);
-  const lim=[M.SX,M.SY,M.SZ];for(let i=0;i<3;i++){d[i]=Math.max(-D.t.lo[i],Math.min(lim[i]-D.t.size[i]-D.t.lo[i],d[i]))}
+  for(let i=0;i<3;i++)d[i]=Math.max(-1000,Math.min(1000,d[i]));
   D.d=d;GIZ.g.position.set(D.base.x+d[0],D.base.y+d[1],D.base.z+d[2]);if(D.box)D.box.position.set(D.box0.x+d[0],D.box0.y+d[1],D.box0.z+d[2]);if(D.mv)D.mv.position.set(D.mv0.x+d[0],D.mv0.y+d[1],D.mv0.z+d[2]);
   $('sInfo').textContent='Verschieben: '+(d[0]?'X '+(d[0]>0?'+':'')+d[0]+'  ':'')+(d[1]?'Y '+(d[1]>0?'+':'')+d[1]+'  ':'')+(d[2]?'Z '+(d[2]>0?'+':'')+d[2]:'');req();
 },true);
@@ -1789,7 +1841,7 @@ const hideHint=()=>$('hint').classList.add('gone');setTimeout(hideHint,9000);ren
 
 /* demo */
 loop();
-window.__viewer={buildLitematic,EDIT,SEL,GIZ,selRotate,rotClip,clipXform,ROT,MIR,xformProps,selCopy,selDelete,selMove,pasteAt,editAt,undo,FP,fpEnter,fpExit,fpStep,openBuffer,loadPackFile,retexture,get M(){return M},render:()=>renderer.render(scene,camera),camera,controls};
+window.__viewer={growTo,nbtShiftList,buildLitematic,EDIT,SEL,GIZ,selRotate,rotClip,clipXform,ROT,MIR,xformProps,selCopy,selDelete,selMove,pasteAt,editAt,undo,FP,fpEnter,fpExit,fpStep,openBuffer,loadPackFile,retexture,get M(){return M},render:()=>renderer.render(scene,camera),camera,controls};
 /* home screen + recent files (kept on this device) */
 const short=n=>n.replace(/\.litematic$/i,'');
 function showHome(on){document.body.classList.toggle('home',on);$('home').hidden=!on;if(on){if(FP.on)fpExit();panel(null);renderRecent()}req()}
