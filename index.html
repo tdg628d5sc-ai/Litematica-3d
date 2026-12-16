@@ -148,8 +148,18 @@ body.fp.edit:not(.desk) #fpHelp{display:none}
 body.edit.hassel #selbar{display:flex}
 #sInfo{font-size:14px;color:var(--soft);font-variant-numeric:tabular-nums;min-width:9em}
 #selbar svg{width:18px;height:18px}
+#shrow{flex-basis:100%;display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap;padding-bottom:8px;border-bottom:1px solid var(--line)}
+#shapes{display:flex;gap:2px;padding:3px;border-radius:12px;background:rgba(0,0,0,.25)}
+#shapes button{height:36px;padding:0 10px;background:none;border:0;font-size:13px;gap:5px}
+#shapes button.on{background:var(--acc,#4ade80);color:#0b1420}
+#shsize{display:flex;gap:6px;align-items:center}
+#shsize label{display:flex;align-items:center;gap:4px;font-size:13px;color:var(--soft)}
+#shsize input[type=number]{width:54px;height:36px;border-radius:10px;border:1px solid var(--line);background:rgba(0,0,0,.25);color:inherit;font:inherit;font-size:14px;text-align:center}
+#shsize .chk{padding-left:4px;cursor:pointer}#shsize .chk input{width:18px;height:18px;accent-color:#4ade80}
+body.edit.selt #selbar{display:flex}
+#selbar.free #shsize{display:none}
 #selbar button{padding:0 12px}
-#selbar .ib{width:44px;padding:0;font-size:13px}
+#selbar .ib{width:40px;padding:0;font-size:13px}
 #selbar .mv{display:flex;gap:4px;align-items:center;padding-left:8px;border-left:1px solid var(--line)}
 #selbar .mv b{font-size:13px;color:var(--soft);font-weight:500;margin-right:4px}
 #selbar button:disabled{opacity:.35;cursor:default}
@@ -268,6 +278,17 @@ body.fly #spd{display:flex}
   <button class="ib" id="eDone" aria-label="Bearbeiten beenden"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
 </div>
 <div id="selbar" class="glass" aria-label="Auswahl">
+  <div id="shrow"><span class="seg" id="shapes">
+    <button data-s="free" title="Frei: zwei Ecken antippen"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg>Frei</button>
+    <button data-s="box" title="Würfel / Quader"><svg viewBox="0 0 24 24"><path d="M12 2.5l8.5 4.8v9.4L12 21.5l-8.5-4.8V7.3z"/><path d="M3.5 7.3L12 12l8.5-4.7M12 12v9.5"/></svg>Würfel</button>
+    <button data-s="sphere" title="Kugel"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><ellipse cx="12" cy="12" rx="8.5" ry="3.2"/></svg>Kugel</button>
+    <button data-s="cyl" title="Zylinder"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="5.5" rx="7" ry="2.5"/><path d="M5 5.5v13c0 1.4 3.1 2.5 7 2.5s7-1.1 7-2.5v-13"/></svg>Zylinder</button>
+    <button data-s="pyr" title="Pyramide"><svg viewBox="0 0 24 24"><path d="M12 3L3 19h18z"/><path d="M12 3l2.5 16"/></svg>Pyramide</button>
+    <button data-s="cone" title="Kegel"><svg viewBox="0 0 24 24"><path d="M12 3L5 18.5M12 3l7 15.5"/><ellipse cx="12" cy="18.5" rx="7" ry="2.5"/></svg>Kegel</button>
+    <button data-s="dome" title="Halbkugel / Kuppel"><svg viewBox="0 0 24 24"><path d="M3.5 17a8.5 8.5 0 0 1 17 0z"/></svg>Kuppel</button>
+  </span>
+  <span id="shsize"><label>B<input id="shW" type="number" min="1" max="128" inputmode="numeric"></label><label>H<input id="shH" type="number" min="1" max="128" inputmode="numeric"></label><label>T<input id="shD" type="number" min="1" max="128" inputmode="numeric"></label>
+  <label class="chk"><input id="shHollow" type="checkbox">hohl</label></span></div>
   <span id="sInfo"></span>
   <button id="sCopy" title="Kopieren (Strg+C)"><svg viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5.5A1.5 1.5 0 0 0 14.5 4h-9A1.5 1.5 0 0 0 4 5.5v9A1.5 1.5 0 0 0 5.5 16H8"/></svg>Kopieren</button>
   <button id="sPaste" title="Einfügen (Strg+V), dann Stelle antippen"><svg viewBox="0 0 24 24"><rect x="6" y="5" width="12" height="16" rx="2"/><path d="M9 5V3.5h6V5"/></svg>Einfügen</button>
@@ -1139,7 +1160,7 @@ function editAt(o,d,tool){
   if(!M)return;
   const hit=dda(o,d);
   if(tool==='break'){if(hit){setBlock(hit[0],hit[1],hit[2],0);flash(hit[0],hit[1],hit[2])}return}
-  if(tool==='select'){if(!hit)return;const p=[hit[0],hit[1],hit[2]];if(!SEL.a||SEL.b){SEL.a=p;SEL.b=null}else SEL.b=p;selDraw();return}
+  if(tool==='select'){if(!hit)return;if(SEL.shape!=='free'){const nn=hit[4]||[0,1,0];SEL.anchor=[hit[0]+nn[0],hit[1]+nn[1],hit[2]+nn[2]];shapeApply();return}SEL.mask=null;SEL.anchor=null;const p=[hit[0],hit[1],hit[2]];if(!SEL.a||SEL.b){SEL.a=p;SEL.b=null}else SEL.b=p;selDraw();return}
   if(tool==='paste'){let t=null;if(hit&&hit[4])t=[hit[0]+hit[4][0],hit[1]+hit[4][1],hit[2]+hit[4][2]];else if(hit)t=[hit[0],hit[1]+1,hit[2]];if(t)pasteAt(t);setTool('select');return}
   if(tool==='pick'){if(hit){EDIT.cur=hit[3];setTool('place');editUI();toast('Ausgewählt: '+stateLabel(M.pal[hit[3]]))}return}
   if(!EDIT.cur){openPicker();return}
@@ -1173,7 +1194,7 @@ function renderPicker(){
   const used=[];if(M)M.pal.forEach((P,i)=>{if(i&&!P.air&&M.cnt&&(M.cnt[i]||i===EDIT.cur)&&(!q||P.name.includes(q)))used.push(mk(stateLabel(P),P.name,()=>{EDIT.cur=i;done()}))});
   const have=new Set(M?M.pal.map(P=>P.name):[]);
   const more=CATALOG.filter(([n])=>!have.has(n)&&(!q||n.includes(q))).map(([n,pr])=>mk(pretty(n),n,async()=>{$('pick').hidden=true;EDIT.cur=await addState(n,pr||{});done()}));
-  const done=()=>{$('pick').hidden=true;setTool('place');editUI()};
+  const done=()=>{$('pick').hidden=true;if(EDIT.tool!=='select'&&EDIT.tool!=='paste')setTool('place');editUI()};
   $('pUsed').replaceChildren(...used);$('pMore').replaceChildren(...more);
   $('pUsedH').hidden=!used.length;$('pMoreH').hidden=!more.length;
 }
@@ -1239,6 +1260,9 @@ $('bEdit').onclick=()=>setEdit(!EDIT.on);
 $('tSel').onclick=()=>setTool('select');$('sCopy').onclick=selCopy;$('sDel').onclick=selDelete;$('sFill').onclick=selFill;$('sClr').onclick=selClear;
 $('sPaste').onclick=()=>{if(!SEL.clip)return;setTool(EDIT.tool==='paste'?'select':'paste');if(EDIT.tool==='paste')toast('Tippe auf die Stelle, an der die Kopie beginnen soll')};
 for(const [id,v] of [['xm',[-1,0,0]],['xp',[1,0,0]],['ym',[0,-1,0]],['yp',[0,1,0]],['zm',[0,0,-1]],['zp',[0,0,1]]])$(id).onclick=()=>selMove(...v);
+for(const b of document.querySelectorAll('#shapes button'))b.onclick=()=>{SEL.shape=b.dataset.s;shapeSave();if(SEL.shape==='free'){SEL.anchor=null;SEL.mask=null;selDraw()}else if(SEL.anchor)shapeApply();else selUI()};
+for(const [id,ix] of [['shW',0],['shH',1],['shD',2]]){const el=$(id);el.addEventListener('keydown',e=>e.stopPropagation());el.addEventListener('change',()=>{let v=Math.round(+el.value)||1;v=Math.max(1,Math.min(128,v));SEL.size[ix]=v;shapeSave();shapeApply();shapeUI()})}
+$('shHollow').onchange=()=>{SEL.hollow=$('shHollow').checked;shapeSave();shapeApply()};
 $('sStep').onclick=()=>{SEL.step=SEL.step===1?5:SEL.step===5?10:1;selUI()};
 $('tBreak').onclick=()=>setTool('break');$('tPlace').onclick=()=>setTool('place');$('tPick').onclick=()=>setTool('pick');
 $('eCur').onclick=openPicker;$('eUndo').onclick=undo;$('eRedo').onclick=redo;$('eSave').onclick=saveFile;$('eDone').onclick=()=>setEdit(false);
@@ -1263,7 +1287,39 @@ renderer.domElement.addEventListener('mousedown',e=>{if(!EDIT.on||!FP.on||!locke
 renderer.domElement.addEventListener('contextmenu',e=>{if(EDIT.on)e.preventDefault()});
 
 /* ---------------- Selection: copy / delete / move / paste ---------------- */
-const SEL={a:null,b:null,box:null,clip:null,step:1};
+const SEL={a:null,b:null,box:null,clip:null,step:1,mask:null,anchor:null,...(()=>{try{return JSON.parse(localStorage.getItem('litv-shape'))||{}}catch(e){return {}}})()};
+if(!SEL.shape)SEL.shape='free';if(!SEL.size)SEL.size=[9,9,9];if(SEL.hollow===undefined)SEL.hollow=false;
+const SHAPE_N={free:'Auswahl',box:'Würfel',sphere:'Kugel',cyl:'Zylinder',pyr:'Pyramide',cone:'Kegel',dome:'Kuppel'};
+function shapeSave(){try{localStorage.setItem('litv-shape',JSON.stringify({shape:SEL.shape,size:SEL.size,hollow:SEL.hollow}))}catch(e){}}
+function shapeIn(sh,w,h,d,i,j,k){
+  if(i<0||j<0||k<0||i>=w||j>=h||k>=d)return false;
+  const u=(i+.5)/w*2-1,t=(k+.5)/d*2-1,v=(j+.5)/h*2-1;
+  switch(sh){case 'box':return true;
+    case 'sphere':return u*u+v*v+t*t<=1.0001;
+    case 'cyl':return u*u+t*t<=1.0001;
+    case 'dome':{const y=(j+.5)/h;return u*u+t*t+y*y<=1.0001}
+    case 'pyr':{const f=(h-j)/h;return Math.max(Math.abs(u),Math.abs(t))<=f+1e-4}
+    case 'cone':{const f=(h-j)/h;return u*u+t*t<=f*f+1e-4}}
+  return true;
+}
+function shapeApply(){
+  if(SEL.shape==='free'||!SEL.anchor||!M)return;
+  const [w,h,d]=SEL.size,sh=SEL.shape,ax=SEL.anchor[0]-Math.floor((w-1)/2),ay=SEL.anchor[1],az=SEL.anchor[2]-Math.floor((d-1)/2);
+  const x0=Math.max(0,ax),y0=Math.max(0,ay),z0=Math.max(0,az),x1=Math.min(M.SX-1,ax+w-1),y1=Math.min(M.SY-1,ay+h-1),z1=Math.min(M.SZ-1,az+d-1);
+  if(x0>x1||y0>y1||z0>z1){SEL.a=SEL.b=SEL.mask=null;toast('Die Form liegt außerhalb des Schematics');selDraw();return}
+  const sx=x1-x0+1,sy=y1-y0+1,sz=z1-z0+1,m=new Uint8Array(sx*sy*sz);let n=0,c=0;
+  for(let y=y0;y<=y1;y++)for(let z=z0;z<=z1;z++)for(let x=x0;x<=x1;x++,n++){const i=x-ax,j=y-ay,k=z-az;
+    if(!shapeIn(sh,w,h,d,i,j,k))continue;
+    if(SEL.hollow&&shapeIn(sh,w,h,d,i-1,j,k)&&shapeIn(sh,w,h,d,i+1,j,k)&&shapeIn(sh,w,h,d,i,j-1,k)&&shapeIn(sh,w,h,d,i,j+1,k)&&shapeIn(sh,w,h,d,i,j,k-1)&&shapeIn(sh,w,h,d,i,j,k+1))continue;
+    m[n]=1;c++}
+  SEL.a=[x0,y0,z0];SEL.b=[x1,y1,z1];SEL.mask=sh==='box'&&!SEL.hollow?null:m;SEL.cells=c;selDraw();
+}
+function selEach(r,cb){const sx=r[3]-r[0]+1,sz=r[5]-r[2]+1;let n=0;for(let y=r[1];y<=r[4];y++)for(let z=r[2];z<=r[5];z++)for(let x=r[0];x<=r[3];x++,n++)if(!SEL.mask||SEL.mask[n])cb(x,y,z)}
+function shapeUI(){
+  for(const b of document.querySelectorAll('#shapes button'))b.classList.toggle('on',b.dataset.s===SEL.shape);
+  $('selbar').classList.toggle('free',SEL.shape==='free');
+  $('shW').value=SEL.size[0];$('shH').value=SEL.size[1];$('shD').value=SEL.size[2];$('shHollow').checked=SEL.hollow;
+}
 function selRange(){if(!SEL.a)return null;const b=SEL.b||SEL.a;return [Math.min(SEL.a[0],b[0]),Math.min(SEL.a[1],b[1]),Math.min(SEL.a[2],b[2]),Math.max(SEL.a[0],b[0]),Math.max(SEL.a[1],b[1]),Math.max(SEL.a[2],b[2])]}
 function selDraw(){
   if(SEL.box){scene.remove(SEL.box);SEL.box.traverse(o=>{if(o.geometry)o.geometry.dispose()});SEL.box=null}
@@ -1272,19 +1328,24 @@ function selDraw(){
     const geo=new THREE.BoxGeometry(sx+.06,sy+.06,sz+.06);
     g.add(new THREE.Mesh(geo,new THREE.MeshBasicMaterial({color:0x4ade80,transparent:true,opacity:.18,depthWrite:false})));
     const ln=new THREE.LineSegments(new THREE.EdgesGeometry(geo),new THREE.LineBasicMaterial({color:SEL.b?0xfde047:0x4ade80}));g.add(ln);
+    if(SEL.mask){g.children[0].material.opacity=.05;let cnt=0;const sh=[];let n=0;
+      const mk=(x,y,z)=>x>=0&&y>=0&&z>=0&&x<sx&&y<sy&&z<sz&&SEL.mask[(y*sz+z)*sx+x];
+      for(let y=0;y<sy;y++)for(let z=0;z<sz;z++)for(let x=0;x<sx;x++,n++)if(SEL.mask[n]&&!(mk(x-1,y,z)&&mk(x+1,y,z)&&mk(x,y-1,z)&&mk(x,y+1,z)&&mk(x,y,z-1)&&mk(x,y,z+1)))sh.push(x,y,z);
+      const N=Math.min(sh.length/3,120000),im=new THREE.InstancedMesh(new THREE.BoxGeometry(1.02,1.02,1.02),new THREE.MeshBasicMaterial({color:0x4ade80,transparent:true,opacity:.32,depthWrite:false}),N),mt=new THREE.Matrix4();
+      for(let i=0;i<N;i++){mt.makeTranslation(sh[i*3]-sx/2+.5,sh[i*3+1]-sy/2+.5,sh[i*3+2]-sz/2+.5);im.setMatrixAt(i,mt)}im.renderOrder=3;g.add(im)}
     g.position.set(r[0]+sx/2+group.position.x,r[1]+sy/2,r[2]+sz/2+group.position.z);g.renderOrder=2;scene.add(g);SEL.box=g}
   selUI();req();
 }
 function selPos(){const e=$('ebar');if(e&&e.offsetHeight)document.documentElement.style.setProperty('--eb',(innerHeight-e.getBoundingClientRect().top)+'px')}
 addEventListener('resize',selPos);
 function selUI(){selPos();
-  const r=selRange(),show=EDIT.on&&(r||SEL.clip);document.body.classList.toggle('hassel',!!show);
-  if(r){const sx=r[3]-r[0]+1,sy=r[4]-r[1]+1,sz=r[5]-r[2]+1;$('sInfo').textContent=SEL.b?sx+' × '+sy+' × '+sz+' · '+fmt(sx*sy*sz)+' Felder':'Ecke 1 gesetzt, jetzt Ecke 2 antippen'}
-  else $('sInfo').textContent=SEL.clip?'Zwischenablage: '+SEL.clip.sx+' × '+SEL.clip.sy+' × '+SEL.clip.sz:'';
+  const r=selRange(),show=EDIT.on&&(r||SEL.clip);document.body.classList.toggle('hassel',!!show);document.body.classList.toggle('selt',EDIT.on&&EDIT.tool==='select');shapeUI();
+  if(r){const sx=r[3]-r[0]+1,sy=r[4]-r[1]+1,sz=r[5]-r[2]+1;$('sInfo').textContent=SEL.b?(SEL.anchor?SHAPE_N[SEL.shape]+' ':'')+sx+' × '+sy+' × '+sz+' · '+fmt(SEL.mask?SEL.mask.reduce((a,v)=>a+v,0):sx*sy*sz)+' Felder':'Ecke 1 gesetzt, jetzt Ecke 2 antippen'}
+  else $('sInfo').textContent=SEL.clip?'Zwischenablage: '+SEL.clip.sx+' × '+SEL.clip.sy+' × '+SEL.clip.sz:SEL.shape==='free'?'Zwei Ecken antippen':'Tippe auf eine Fläche, um die Form dort aufzustellen';
   const full=!!(r&&SEL.b);for(const id of ['sCopy','sDel','sFill','xm','xp','ym','yp','zm','zp'])$(id).disabled=!full;
   $('sPaste').disabled=!SEL.clip;$('sPaste').classList.toggle('on',EDIT.tool==='paste');$('sStep').textContent=SEL.step+'×';
 }
-function selClear(){SEL.a=SEL.b=null;selDraw()}
+function selClear(){SEL.a=SEL.b=SEL.mask=SEL.anchor=null;selDraw()}
 function remeshBox(x0,y0,z0,x1,y1,z1){
   const set=new Set(),cl=(v,m)=>Math.max(0,Math.min(m-1,v));
   const X0=Math.floor(cl(x0-1,M.SX)/CS),X1=Math.floor(cl(x1+1,M.SX)/CS),Y0=Math.floor(cl(y0-1,M.SY)/CS),Y1=Math.floor(cl(y1+1,M.SY)/CS),Z0=Math.floor(cl(z0-1,M.SZ)/CS),Z1=Math.floor(cl(z1+1,M.SZ)/CS);
@@ -1302,24 +1363,28 @@ function applyOps(ops,record=true){
   remeshBox(x0,y0,z0,x1,y1,z1);changed();return rec.length;
 }
 const IDX=(x,y,z)=>(y*M.SZ+z)*M.SX+x;
-function readBox(r){const sx=r[3]-r[0]+1,sy=r[4]-r[1]+1,sz=r[5]-r[2]+1,d=new Uint16Array(sx*sy*sz);let n=0;for(let y=r[1];y<=r[4];y++)for(let z=r[2];z<=r[5];z++)for(let x=r[0];x<=r[3];x++)d[n++]=M.vol[IDX(x,y,z)];return {sx,sy,sz,d}}
-function selCopy(){const r=selRange();if(!r||!SEL.b)return;SEL.clip=readBox(r);let c=0;for(const v of SEL.clip.d)if(v)c++;toast('Kopiert: '+fmt(c)+' Blöcke. Mit „Einfügen“ an eine Stelle tippen.');selUI()}
-function selDelete(){const r=selRange();if(!r||!SEL.b)return;const ops=[];for(let y=r[1];y<=r[4];y++)for(let z=r[2];z<=r[5];z++)for(let x=r[0];x<=r[3];x++)ops.push({i:IDX(x,y,z),b:0});const n=applyOps(ops);toast(fmt(n)+' Blöcke gelöscht')}
-async function selFill(){const r=selRange();if(!r||!SEL.b)return;if(!EDIT.cur){openPicker();return}const ops=[];for(let y=r[1];y<=r[4];y++)for(let z=r[2];z<=r[5];z++)for(let x=r[0];x<=r[3];x++)ops.push({i:IDX(x,y,z),b:EDIT.cur});const n=applyOps(ops);toast(fmt(n)+' Blöcke gefüllt')}
+const SKIP=65535;
+function readBox(r,mask){const sx=r[3]-r[0]+1,sy=r[4]-r[1]+1,sz=r[5]-r[2]+1,d=new Uint16Array(sx*sy*sz);let n=0;for(let y=r[1];y<=r[4];y++)for(let z=r[2];z<=r[5];z++)for(let x=r[0];x<=r[3];x++,n++)d[n]=mask&&!mask[n]?SKIP:M.vol[IDX(x,y,z)];return {sx,sy,sz,d}}
+function selCopy(){const r=selRange();if(!r||!SEL.b)return;SEL.clip=readBox(r,SEL.mask);let c=0;for(const v of SEL.clip.d)if(v&&v!==SKIP)c++;toast('Kopiert: '+fmt(c)+' Blöcke. Mit „Einfügen“ an eine Stelle tippen.');selUI()}
+function selDelete(){const r=selRange();if(!r||!SEL.b)return;const ops=[];selEach(r,(x,y,z)=>ops.push({i:IDX(x,y,z),b:0}));const n=applyOps(ops);toast(fmt(n)+' Blöcke gelöscht')}
+async function selFill(){const r=selRange();if(!r||!SEL.b)return;if(!EDIT.cur){openPicker();return}const ops=[];selEach(r,(x,y,z)=>ops.push({i:IDX(x,y,z),b:EDIT.cur}));const n=applyOps(ops);toast(fmt(n)+' Blöcke gefüllt')}
 function selMove(dx,dy,dz){
   const r=selRange();if(!r||!SEL.b)return;dx*=SEL.step;dy*=SEL.step;dz*=SEL.step;
   const n=[r[0]+dx,r[1]+dy,r[2]+dz,r[3]+dx,r[4]+dy,r[5]+dz];
   if(n[0]<0||n[1]<0||n[2]<0||n[3]>=M.SX||n[4]>=M.SY||n[5]>=M.SZ){toast('Weiter geht es nicht: Rand des Schematics');return}
-  const src=readBox(r),m=new Map();
-  for(let y=r[1];y<=r[4];y++)for(let z=r[2];z<=r[5];z++)for(let x=r[0];x<=r[3];x++)m.set(IDX(x,y,z),0);
-  let k=0;for(let y=0;y<src.sy;y++)for(let z=0;z<src.sz;z++)for(let x=0;x<src.sx;x++)m.set(IDX(n[0]+x,n[1]+y,n[2]+z),src.d[k++]);
+  const src=readBox(r,SEL.mask),m=new Map();
+  selEach(r,(x,y,z)=>m.set(IDX(x,y,z),0));
+  let k=0;for(let y=0;y<src.sy;y++)for(let z=0;z<src.sz;z++)for(let x=0;x<src.sx;x++){const v=src.d[k++];if(v!==SKIP)m.set(IDX(n[0]+x,n[1]+y,n[2]+z),v)}
+  if(SEL.anchor)SEL.anchor=[SEL.anchor[0]+dx,SEL.anchor[1]+dy,SEL.anchor[2]+dz];
   applyOps([...m].map(([i,b])=>({i,b})));
   SEL.a=[n[0],n[1],n[2]];SEL.b=[n[3],n[4],n[5]];selDraw();
 }
 function pasteAt(t){
   const c=SEL.clip;if(!c)return;const ops=[];let k=0;
-  for(let y=0;y<c.sy;y++)for(let z=0;z<c.sz;z++)for(let x=0;x<c.sx;x++){const v=c.d[k++];const X=t[0]+x,Y=t[1]+y,Z=t[2]+z;if(!v||X<0||Y<0||Z<0||X>=M.SX||Y>=M.SY||Z>=M.SZ)continue;ops.push({i:IDX(X,Y,Z),b:v})}
-  const n=applyOps(ops);SEL.a=[t[0],t[1],t[2]];SEL.b=[Math.min(M.SX-1,t[0]+c.sx-1),Math.min(M.SY-1,t[1]+c.sy-1),Math.min(M.SZ-1,t[2]+c.sz-1)];selDraw();
+  for(let y=0;y<c.sy;y++)for(let z=0;z<c.sz;z++)for(let x=0;x<c.sx;x++){const v=c.d[k++];const X=t[0]+x,Y=t[1]+y,Z=t[2]+z;if(!v||v===SKIP||X<0||Y<0||Z<0||X>=M.SX||Y>=M.SY||Z>=M.SZ)continue;ops.push({i:IDX(X,Y,Z),b:v})}
+  const n=applyOps(ops);SEL.a=[t[0],t[1],t[2]];SEL.b=[Math.min(M.SX-1,t[0]+c.sx-1),Math.min(M.SY-1,t[1]+c.sy-1),Math.min(M.SZ-1,t[2]+c.sz-1)];SEL.anchor=null;
+  {let has=false;const ex=SEL.b[0]-SEL.a[0]+1,ey=SEL.b[1]-SEL.a[1]+1,ez=SEL.b[2]-SEL.a[2]+1,mk=new Uint8Array(ex*ey*ez);let q=0;for(let y=0;y<ey;y++)for(let z=0;z<ez;z++)for(let x=0;x<ex;x++,q++){const v=c.d[(y*c.sz+z)*c.sx+x];if(v===SKIP)has=true;else mk[q]=1}SEL.mask=has?mk:null}
+  selDraw();
   toast(fmt(n)+' Blöcke eingefügt. Mit den Pfeilen kannst du sie noch verschieben.');
 }
 
