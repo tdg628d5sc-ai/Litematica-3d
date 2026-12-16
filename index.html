@@ -183,6 +183,8 @@ body.edit.selt #selbar{display:flex}
 #selbar .axb.mm i:first-child,#selbar .axb.pp i:last-child{opacity:1}
 #selbar .axb.mm,#selbar .axb.pp{background:rgba(255,255,255,.14)}
 #selbar .mv .ib{height:34px}
+#selbar .stp{display:flex;align-items:center;gap:5px;font-size:13px;color:var(--soft);margin-left:4px}
+#sStep{width:48px;height:34px;border-radius:10px;border:1px solid var(--line);background:rgba(0,0,0,.25);color:inherit;font:inherit;font-size:14px;text-align:center}
 #sOk{background:var(--acc);color:var(--accInk);border-color:transparent}#sOk[hidden]{display:none}
 body.edit.hassel.lay #bottom{bottom:calc(env(safe-area-inset-bottom) + 210px)}
 body.fp #selbar{bottom:auto;top:calc(env(safe-area-inset-top) + 140px)}
@@ -324,7 +326,7 @@ body.fly #spd{display:flex}
   <button id="sFill" title="Mit gewähltem Block füllen"><svg viewBox="0 0 24 24"><path d="M12 2.5l8.5 4.8v9.4L12 21.5l-8.5-4.8V7.3z"/><path d="M3.5 7.3L12 12l8.5-4.7M12 12v9.5"/></svg>Füllen</button>
   <span class="mv"><button class="ib mode" id="sMode" title="Zwischen Verschieben und Größe ändern umschalten">Verschieben</button>
     <button class="axb" id="axX" data-a="0" title="X: Linksklick = −X, Rechtsklick = +X (gedrückt halten = weiter). Am iPad: linke/rechte Hälfte tippen."><i>‹</i>X<i>›</i></button><button class="axb" id="axY" data-a="1" title="Y: Linksklick = runter, Rechtsklick = hoch (gedrückt halten = weiter)"><i>‹</i>Y<i>›</i></button><button class="axb" id="axZ" data-a="2" title="Z: Linksklick = −Z, Rechtsklick = +Z (gedrückt halten = weiter)"><i>‹</i>Z<i>›</i></button>
-    <button class="ib" id="sStep" title="Schrittweite">1×</button></span>
+    <label class="stp" title="Schrittweite in Blöcken (Shift beim Klicken = 10)">Schritt<input id="sStep" type="number" min="1" max="128" value="1" inputmode="numeric"></label></span>
   <button class="ib" id="sClr" aria-label="Auswahl aufheben" title="Auswahl aufheben (Esc)"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
 </div>
 <div id="pick" hidden><div class="glass" id="pbox">
@@ -1305,7 +1307,7 @@ for(const bt of document.querySelectorAll('.axb')){
   bt.addEventListener('contextmenu',e=>e.preventDefault());
   bt.addEventListener('pointerdown',e=>{if(bt.disabled)return;e.preventDefault();const rc=bt.getBoundingClientRect();
     const sg=e.pointerType==='mouse'?(e.button===2?1:e.button===0?-1:0):(e.clientX-rc.left<rc.width/2?-1:1);if(!sg)return;
-    const v=[0,0,0];v[+bt.dataset.a]=sg;const go=()=>{if(!bt.disabled)selNudge(...v)};go();
+    const v=[0,0,0];v[+bt.dataset.a]=sg;const sh=e.shiftKey;const go=()=>{if(bt.disabled)return;SEL.tmp=sh?10:0;try{selNudge(...v)}finally{SEL.tmp=0}};go();
     bt.classList.add(sg>0?'pp':'mm');stop();tm=setTimeout(()=>{tm=setInterval(go,110)},380)});
   for(const ev of ['pointerup','pointerleave','pointercancel'])bt.addEventListener(ev,()=>{stop();bt.classList.remove('pp','mm')});
 }
@@ -1314,7 +1316,7 @@ $('sMode').onclick=()=>{SEL.mode=SEL.mode==='move'?'size':'move';selUI()};
 for(const b of document.querySelectorAll('#shapes button'))b.onclick=()=>{SEL.shape=b.dataset.s;shapeSave();if(SEL.shape==='free'||SEL.shape==='obj'){SEL.anchor=null;SEL.mask=null;selDraw()}else if(SEL.anchor)shapeApply();else selUI()};
 for(const [id,ix] of [['shW',0],['shH',1],['shD',2]]){const el=$(id);el.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter')el.blur()});el.addEventListener('change',()=>{let v=Math.round(+el.value)||1;v=Math.max(1,Math.min(128,v));SEL.size[ix]=v;shapeSave();shapeApply();shapeUI()})}
 $('shHollow').onchange=()=>{SEL.hollow=$('shHollow').checked;shapeSave();shapeApply()};
-$('sStep').onclick=()=>{SEL.step=SEL.step===1?5:SEL.step===5?10:1;selUI()};
+{const el=$('sStep');el.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter')el.blur()});el.addEventListener('change',()=>{SEL.step=Math.max(1,Math.min(128,Math.round(+el.value)||1));selUI()})}
 $('tBreak').onclick=()=>setTool('break');$('tPlace').onclick=()=>setTool('place');$('tPick').onclick=()=>setTool('pick');
 $('eCur').onclick=openPicker;$('eUndo').onclick=undo;$('eRedo').onclick=redo;$('eSave').onclick=saveFile;$('eDone').onclick=()=>setEdit(false);
 $('pClose').onclick=()=>$('pick').hidden=true;$('pq').addEventListener('input',renderPicker);$('pq').addEventListener('keydown',e=>e.stopPropagation());
@@ -1333,7 +1335,7 @@ addEventListener('keydown',e=>{if(!M||e.target.tagName==='INPUT')return;
   if((e.code==='Enter'||e.code==='NumpadEnter')&&SEL.mv){e.preventDefault();mvCommit();return}
   if((e.code==='Enter'||e.code==='NumpadEnter')&&SFULL()&&!SEL.ok){e.preventDefault();selConfirm();return}
   if(e.code==='Escape'&&SEL.mv){mvCancel();return}
-  if((SFULL()||(EDIT.tool==='paste'&&SEL.pt))&&!FP.on){const mv={ArrowLeft:[-1,0,0],ArrowRight:[1,0,0],ArrowUp:[0,0,-1],ArrowDown:[0,0,1],PageUp:[0,1,0],PageDown:[0,-1,0]}[e.code];if(mv){e.preventDefault();selNudge(...mv);return}if(e.code==='Delete'||e.code==='Backspace'){e.preventDefault();selDelete();return}}
+  if((SFULL()||(EDIT.tool==='paste'&&SEL.pt))&&!FP.on){const mv={ArrowLeft:[-1,0,0],ArrowRight:[1,0,0],ArrowUp:[0,0,-1],ArrowDown:[0,0,1],PageUp:[0,1,0],PageDown:[0,-1,0]}[e.code];if(mv){e.preventDefault();SEL.tmp=e.shiftKey?10:0;try{selNudge(...mv)}finally{SEL.tmp=0}return}if(e.code==='Delete'||e.code==='Backspace'){e.preventDefault();selDelete();return}}
   if(e.code==='Escape'&&SEL.a&&!FP.on){selClear();return}
   if(e.code==='Digit1')setTool('break');if(e.code==='Digit2')setTool('place');if(e.code==='Digit3')setTool('pick');if(e.code==='KeyP')openPicker();
 });
@@ -1432,7 +1434,7 @@ function selUI(){selPos();
   const pl=pm?(SEL.pt?'Hier einfügen':'Stelle antippen …'):'Einfügen';$('cPaste').querySelector('span').textContent=pl;$('sPaste').lastChild.textContent=pl;
   document.body.classList.toggle('hasclip',!!(EDIT.on&&SEL.clip));
   $('sMode').textContent=SEL.mode==='move'?'Verschieben':'Größe';$('sMode').classList.toggle('on',SEL.mode==='size');
-  if(pm){for(const id of ['axX','axY','axZ'])$(id).disabled=!SEL.pt}$('sStep').textContent=SEL.step+'×';
+  if(pm){for(const id of ['axX','axY','axZ'])$(id).disabled=!SEL.pt}if(document.activeElement!==$('sStep'))$('sStep').value=SEL.step;
 }
 function selClear(){if(SEL.mv){SEL.mv=null;mvDraw()}SEL.a=SEL.b=SEL.mask=SEL.anchor=null;SEL.ok=false;selDraw()}
 function remeshBox(x0,y0,z0,x1,y1,z1){
@@ -1464,19 +1466,19 @@ function selCopy(){const r=selRange();if(!r||!SFULL()||needOk())return;SEL.clip=
 function selDelete(){const r=selRange();if(!r||!SFULL()||needOk())return;const ops=[];selEach(r,(x,y,z)=>ops.push({i:IDX(x,y,z),b:0}));const n=applyOps(ops);toast(fmt(n)+' Blöcke gelöscht')}
 async function selFill(){const r=selRange();if(!r||!SFULL()||needOk())return;if(!EDIT.cur){openPicker();return}const ops=[];selEach(r,(x,y,z)=>ops.push({i:IDX(x,y,z),b:EDIT.cur}));const n=applyOps(ops);toast(fmt(n)+' Blöcke gefüllt')}
 function selNudge(dx,dy,dz){
-  if(EDIT.tool==='paste'&&SEL.pt){SEL.pt=[SEL.pt[0]+dx*SEL.step,SEL.pt[1]+dy*SEL.step,SEL.pt[2]+dz*SEL.step];ghostDraw();return}
+  if(EDIT.tool==='paste'&&SEL.pt){SEL.pt=[SEL.pt[0]+dx*(SEL.tmp||SEL.step),SEL.pt[1]+dy*(SEL.tmp||SEL.step),SEL.pt[2]+dz*(SEL.tmp||SEL.step)];ghostDraw();return}
   if(SEL.mode==='size')return selResize(dx,dy,dz);
   selMove(dx,dy,dz);
 }
 function selResize(dx,dy,dz){
-  if(SEL.anchor&&SEL.shape!=='free'){SEL.size=SEL.size.map((v,i)=>Math.max(1,Math.min(128,v+[dx,dy,dz][i]*SEL.step)));shapeSave();shapeApply();shapeUI();return}
+  if(SEL.anchor&&SEL.shape!=='free'){SEL.size=SEL.size.map((v,i)=>Math.max(1,Math.min(128,v+[dx,dy,dz][i]*(SEL.tmp||SEL.step))));shapeSave();shapeApply();shapeUI();return}
   const r=selRange();if(!r||!SFULL())return;SEL.ok=false;
-  const e=[Math.max(r[0],Math.min(M.SX-1,r[3]+dx*SEL.step)),Math.max(r[1],Math.min(M.SY-1,r[4]+dy*SEL.step)),Math.max(r[2],Math.min(M.SZ-1,r[5]+dz*SEL.step))];
+  const e=[Math.max(r[0],Math.min(M.SX-1,r[3]+dx*(SEL.tmp||SEL.step))),Math.max(r[1],Math.min(M.SY-1,r[4]+dy*(SEL.tmp||SEL.step))),Math.max(r[2],Math.min(M.SZ-1,r[5]+dz*(SEL.tmp||SEL.step)))];
   SEL.a=[r[0],r[1],r[2]];SEL.b=e;SEL.mask=null;selDraw();
 }
 function selMove(dx,dy,dz){
   // moving only shows a preview; blocks are written when the move is confirmed (Enter)
-  const r=selRange();needOk.mv=1;const blocked=!r||!SFULL()||needOk();needOk.mv=0;if(blocked)return;dx*=SEL.step;dy*=SEL.step;dz*=SEL.step;
+  const r=selRange();needOk.mv=1;const blocked=!r||!SFULL()||needOk();needOk.mv=0;if(blocked)return;dx*=(SEL.tmp||SEL.step);dy*=(SEL.tmp||SEL.step);dz*=(SEL.tmp||SEL.step);
   const n=[r[0]+dx,r[1]+dy,r[2]+dz,r[3]+dx,r[4]+dy,r[5]+dz];
   if(n[0]<0||n[1]<0||n[2]<0||n[3]>=M.SX||n[4]>=M.SY||n[5]>=M.SZ){toast('Weiter geht es nicht: Rand des Schematics');return}
   if(!SEL.mv){SEL.mv={clip:readBox(r,SEL.mask),from:[r[0],r[1],r[2]],a0:SEL.a.slice(),b0:SEL.b.slice(),anc0:SEL.anchor&&SEL.anchor.slice()};toast('Vorschau: Mit Enter oder „Verschieben bestätigen“ übernehmen, Esc bricht ab.')}
@@ -1622,7 +1624,7 @@ function gizEnd(e){
   const D=GIZ.drag;if(!D||e.pointerId!==D.id)return;e.stopPropagation();GIZ.drag=null;controls.enabled=true;gizHighlight(null);
   const [dx,dy,dz]=D.d;if(!dx&&!dy&&!dz){selUI();gizUpdate();return}
   if(D.t.kind==='ghost'){SEL.pt=[SEL.pt[0]+dx,SEL.pt[1]+dy,SEL.pt[2]+dz];ghostDraw();return}
-  if(D.box)D.box.position.copy(D.box0);const s0=SEL.step;SEL.step=1;selMove(dx,dy,dz);SEL.step=s0;
+  if(D.box)D.box.position.copy(D.box0);SEL.tmp=1;try{selMove(dx,dy,dz)}finally{SEL.tmp=0}
 }
 addEventListener('pointerup',gizEnd,true);addEventListener('pointercancel',gizEnd,true);
 
