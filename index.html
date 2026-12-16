@@ -126,6 +126,11 @@ body.home #rail,body.home #top,body.home #hint,body.home #bottom,body.home #info
 .rc .del{width:40px;min-height:40px;padding:0;border:0;background:transparent;color:var(--soft)}
 #rempty{color:var(--soft);font-size:14px;margin:auto;text-align:center;padding:20px;line-height:1.6}
 @media(max-width:900px){#hwrap{grid-template-columns:minmax(0,1fr);gap:28px}#hcube{width:170px}}
+body.desk #joy,body.desk #fUp,body.desk #fDn,body.desk #fpb>span{display:none}
+body.desk #fpb{grid-template-columns:auto}
+body.desk #fpb button{height:52px;padding:0 18px}
+body.desk #spd{bottom:calc(env(safe-area-inset-bottom) + 110px)}
+body.desk #fpHelp{display:block;top:auto;bottom:calc(env(safe-area-inset-bottom) + 24px);font-size:14px;background:var(--glass);padding:8px 16px;border-radius:999px;text-shadow:none;white-space:normal;max-width:calc(100vw - 300px);text-align:center}
 /* first person */
 #fpui{display:none}
 body.fp #fpui{display:block}
@@ -183,13 +188,13 @@ body.fly #spd{display:flex}
 <nav id="rail" class="glass" aria-label="Werkzeuge">
   <label class="btn t pri" for="file" title="Datei öffnen"><svg viewBox="0 0 24 24"><path d="M3 6.5A1.5 1.5 0 0 1 4.5 5H9l2 2.5h8.5A1.5 1.5 0 0 1 21 9v9.5a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 18.5z"/><path d="M12 11v6M9 14h6"/></svg>Öffnen<input id="file" type="file" accept=".litematic,.nbt,.schem,application/octet-stream,*/*"></label>
   <hr>
-  <button class="t" id="bHome" title="Startbildschirm"><svg viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></svg>Start</button>
-  <button class="t" id="bReset" title="Ansicht zurücksetzen"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v4.5h4.5"/></svg>Ansicht</button>
-  <button class="t" id="bFP" title="Ego-Sicht"><svg viewBox="0 0 24 24"><circle cx="12" cy="7.5" r="3.5"/><path d="M5 20.5c0-4 3.1-6.5 7-6.5s7 2.5 7 6.5"/></svg>Ego-Sicht</button>
-  <button class="t" id="bLay" title="Ebenen"><span class="dot" id="layDot"></span><svg viewBox="0 0 24 24"><path d="M12 3l9 4.8-9 4.8-9-4.8z"/><path d="M3 12.2l9 4.8 9-4.8M3 16.4l9 4.8 9-4.8"/></svg>Ebenen</button>
+  <button class="t" id="bHome" title="Startbildschirm (H)"><svg viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></svg>Start</button>
+  <button class="t" id="bReset" title="Ansicht zurücksetzen (R)"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v4.5h4.5"/></svg>Ansicht</button>
+  <button class="t" id="bFP" title="Ego-Sicht (E)"><svg viewBox="0 0 24 24"><circle cx="12" cy="7.5" r="3.5"/><path d="M5 20.5c0-4 3.1-6.5 7-6.5s7 2.5 7 6.5"/></svg>Ego-Sicht</button>
+  <button class="t" id="bLay" title="Ebenen (L)"><span class="dot" id="layDot"></span><svg viewBox="0 0 24 24"><path d="M12 3l9 4.8-9 4.8-9-4.8z"/><path d="M3 12.2l9 4.8 9-4.8M3 16.4l9 4.8 9-4.8"/></svg>Ebenen</button>
   <hr>
-  <button class="t" id="bTex" title="Texturen"><svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="2"/><path d="M3.5 12h17M12 3.5v17M7.7 7.7h.1M16.3 16.3h.1"/></svg>Texturen</button>
-  <button class="t" id="bList" title="Blöcke"><svg viewBox="0 0 24 24"><path d="M8 6h12M8 12h12M8 18h12"/><path d="M4 6h.1M4 12h.1M4 18h.1"/></svg>Blöcke</button>
+  <button class="t" id="bTex" title="Texturen (T)"><svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="2"/><path d="M3.5 12h17M12 3.5v17M7.7 7.7h.1M16.3 16.3h.1"/></svg>Texturen</button>
+  <button class="t" id="bList" title="Blöcke (B)"><svg viewBox="0 0 24 24"><path d="M8 6h12M8 12h12M8 18h12"/><path d="M4 6h.1M4 12h.1M4 18h.1"/></svg>Blöcke</button>
 </nav>
 <div id="bottom"><div id="layers" class="glass">
   <span class="lbl">Ebene</span>
@@ -931,7 +936,7 @@ function fpEnter(){
   $('info').style.display='none';if(sel){scene.remove(sel);sel=null}
   fpUI();fpCam();
 }
-function fpExit(){
+function fpExit(){if(document.pointerLockElement)document.exitPointerLock();
   if(!FP.on)return;FP.on=false;if(frame)frame.visible=true;document.body.classList.remove('fp');
   camera.fov=FP.saved.fov;camera.near=.1;camera.updateProjectionMatrix();
   camera.position.copy(FP.saved.p);controls.target.copy(FP.saved.t);controls.enabled=true;controls.update();req();
@@ -975,7 +980,14 @@ function fpStep(dt){
 }
 // look by dragging
 let look=null;
-renderer.domElement.addEventListener('pointerdown',e=>{if(!FP.on)return;look={id:e.pointerId,x:e.clientX,y:e.clientY};renderer.domElement.setPointerCapture(e.pointerId)});
+const DESK=matchMedia('(hover:hover) and (pointer:fine)');const deskUI=()=>{document.body.classList.toggle('desk',DESK.matches);$('fpHelp').textContent=DESK.matches?'Klicken fängt die Maus ein · WASD bewegen · Leertaste hoch · Q runter · F Modus · Shift schneller · Mausrad Tempo · Klick springt zum Block · Esc zurück':'Links bewegen · rechts wischen zum Umschauen · tippen springt dorthin · Modus: Laufen, Fliegen, Zuschauer'};deskUI();DESK.addEventListener('change',deskUI);
+let justLocked=false;const locked=()=>document.pointerLockElement===renderer.domElement;
+renderer.domElement.addEventListener('pointerdown',e=>{if(!FP.on||e.pointerType!=='mouse'||!DESK.matches||locked())return;justLocked=true;try{const r=renderer.domElement.requestPointerLock();if(r&&r.catch)r.catch(()=>{justLocked=false})}catch(err){justLocked=false}},true);
+document.addEventListener('mousemove',e=>{if(!FP.on||!locked())return;FP.yaw-=e.movementX*.0025;FP.pitch=Math.max(-1.55,Math.min(1.55,FP.pitch-e.movementY*.0025));fpCam()});
+document.addEventListener('pointerlockchange',()=>{document.body.classList.toggle('locked',locked())});
+renderer.domElement.addEventListener('wheel',e=>{if(!FP.on||!(FP.fly||FP.spec))return;e.preventDefault();const sl=$('spdSl');sl.value=Math.max(0,Math.min(100,+sl.value-Math.sign(e.deltaY)*4));sl.dispatchEvent(new Event('input'))},{passive:false});
+addEventListener('keydown',e=>{if(FP.on||e.target.tagName==='INPUT'||e.metaKey||e.ctrlKey||e.altKey||document.body.classList.contains('home'))return;const k={KeyE:'bFP',KeyL:'bLay',KeyB:'bList',KeyT:'bTex',KeyH:'bHome',KeyR:'bReset'}[e.code];if(k){e.preventDefault();$(k).click()}});
+renderer.domElement.addEventListener('pointerdown',e=>{if(!FP.on||locked()||justLocked)return;look={id:e.pointerId,x:e.clientX,y:e.clientY};renderer.domElement.setPointerCapture(e.pointerId)});
 renderer.domElement.addEventListener('pointermove',e=>{if(!FP.on||!look||look.id!==e.pointerId)return;const s=e.pointerType==='mouse'?.004:.006;FP.yaw-=(e.clientX-look.x)*s;FP.pitch=Math.max(-1.55,Math.min(1.55,FP.pitch-(e.clientY-look.y)*s));look.x=e.clientX;look.y=e.clientY;fpCam()});
 const endLook=e=>{if(look&&look.id===e.pointerId)look=null};
 renderer.domElement.addEventListener('pointerup',endLook);renderer.domElement.addEventListener('pointercancel',endLook);
@@ -1005,9 +1017,10 @@ function fpTeleport(hit){const [x,y,z]=hit;standAt(x,y,z);fpCam()}
 let down=null;
 renderer.domElement.addEventListener('pointerdown',e=>{down={x:e.clientX,y:e.clientY,t:performance.now(),id:e.pointerId,multi:down&&down.id!==e.pointerId}});
 renderer.domElement.addEventListener('pointerup',e=>{
+  if(justLocked){justLocked=false;down=null;return}
   if(!down||down.multi||!M)return;const dd=Math.hypot(e.clientX-down.x,e.clientY-down.y),dt=performance.now()-down.t;down=null;
   if(dd>8||dt>400)return;
-  const ndc=new THREE.Vector2(e.clientX/innerWidth*2-1,-(e.clientY/innerHeight)*2+1);
+  const ndc=FP.on&&locked()?new THREE.Vector2(0,0):new THREE.Vector2(e.clientX/innerWidth*2-1,-(e.clientY/innerHeight)*2+1);
   const rc=new THREE.Raycaster();rc.setFromCamera(ndc,camera);
   const o=rc.ray.origin.clone().sub(group.position),d=rc.ray.direction;
   const hit=dda(o,d);
