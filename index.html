@@ -146,11 +146,10 @@ body.edit #hint{bottom:calc(env(safe-area-inset-bottom) + 96px)}
 body.fp #ebar{bottom:auto;top:calc(env(safe-area-inset-top) + 70px)}
 body.fp.edit:not(.desk) #fpHelp{display:none}
 #selbar{position:fixed;left:0;right:0;margin:0 auto;width:max-content;max-width:calc(100vw - 24px);bottom:calc(var(--eb,78px) + 12px);border-radius:var(--r);padding:8px 8px 8px 16px;display:none;gap:8px;align-items:center;flex-wrap:wrap;justify-content:center;z-index:4}
-body.edit.hassel #selbar{display:flex}
 #sInfo{font-size:14px;color:var(--soft);font-variant-numeric:tabular-nums;min-width:9em}
 #selbar svg{width:18px;height:18px}
 #clipc{position:fixed;top:calc(env(safe-area-inset-top) + 14px);right:calc(env(safe-area-inset-right) + 14px);width:250px;border-radius:var(--r);padding:10px 12px 12px;display:none;flex-direction:column;gap:6px;z-index:5}
-body.edit.hasclip #clipc{display:flex}
+body.edit.selt.hasclip #clipc{display:flex}
 body.side #clipc{right:calc(env(safe-area-inset-right) + 398px)}
 @media(max-width:900px){body.side #clipc{display:none}}
 #clipc .chd{display:flex;align-items:center;justify-content:space-between}#clipc .chd b{font-size:14px}#clipc .chd .ib{width:32px;height:32px}
@@ -1319,7 +1318,7 @@ for(const bt of document.querySelectorAll('.axb')){
     bt.classList.add(sg>0?'pp':'mm');stop();tm=setTimeout(()=>{tm=setInterval(go,110)},380)});
   for(const ev of ['pointerup','pointerleave','pointercancel'])bt.addEventListener(ev,()=>{stop();bt.classList.remove('pp','mm')});
 }
-$('sBack').onclick=()=>{if(SEL.mv)mvCancel();if(EDIT.tool==='paste')pasteCancel();setTool('place')};$('sCur').onclick=openPicker;$('sUndo').onclick=undo;$('sRedo').onclick=redo;
+$('sBack').onclick=()=>{if(EDIT.tool==='paste')pasteCancel();selClear();setTool('place')};$('sCur').onclick=openPicker;$('sUndo').onclick=undo;$('sRedo').onclick=redo;
 $('sOk').onclick=()=>SEL.mv?mvCommit():selConfirm();
 $('sMode').onclick=()=>{SEL.mode=SEL.mode==='move'?'size':'move';selUI()};
 for(const b of document.querySelectorAll('#shapes button'))b.onclick=()=>{SEL.shape=b.dataset.s;shapeSave();if(SEL.shape==='free'||SEL.shape==='obj'){SEL.anchor=null;SEL.mask=null;selDraw()}else if(SEL.anchor)shapeApply();else selUI()};
