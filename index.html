@@ -667,7 +667,7 @@ async function restorePack(){try{const v=await idbGet('pack');if(v&&v.files){PAC
 
 /* ---------------- Three.js scene ---------------- */
 const view=$('view');
-const renderer=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:false});
+let renderer;try{renderer=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:false})}catch(e){$('lTxt').textContent='Dieser Browser kann kein 3D (WebGL) anzeigen.';$('load').querySelector('i').remove();throw e}
 renderer.setPixelRatio(Math.min(devicePixelRatio,2));
 renderer.outputEncoding=THREE.LinearEncoding;
 view.appendChild(renderer.domElement);
