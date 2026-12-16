@@ -300,6 +300,7 @@ body.fly #spd{display:flex}
 <div id="selbar" class="glass" aria-label="Auswahl">
   <div id="shrow"><span class="seg" id="shapes">
     <button data-s="free" title="Frei: zwei Ecken antippen"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg>Frei</button>
+    <button data-s="obj" title="Objekt: Haus, Baum, Feld, Felsen … anklicken, alles Dazugehörige wird erkannt"><svg viewBox="0 0 24 24"><path d="M5 3.5l12 7-5.2 1.3L9.5 17z"/><path d="M12 12l5.5 6.5"/></svg>Objekt</button>
     <button data-s="box" title="Würfel / Quader"><svg viewBox="0 0 24 24"><path d="M12 2.5l8.5 4.8v9.4L12 21.5l-8.5-4.8V7.3z"/><path d="M3.5 7.3L12 12l8.5-4.7M12 12v9.5"/></svg>Würfel</button>
     <button data-s="sphere" title="Kugel"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><ellipse cx="12" cy="12" rx="8.5" ry="3.2"/></svg>Kugel</button>
     <button data-s="cyl" title="Zylinder"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="5.5" rx="7" ry="2.5"/><path d="M5 5.5v13c0 1.4 3.1 2.5 7 2.5s7-1.1 7-2.5v-13"/></svg>Zylinder</button>
@@ -1194,7 +1195,7 @@ function editAt(o,d,tool,btn){
   if(!M)return;
   const hit=dda(o,d);
   if(tool==='break'){if(hit){setBlock(hit[0],hit[1],hit[2],0);flash(hit[0],hit[1],hit[2])}return}
-  if(tool==='select'){if(SEL.shape!=='free'){const p=hit?adjOf(hit):airPoint(o,d);if(!p)return;SEL.anchor=p;shapeApply();return}SEL.mask=null;SEL.anchor=null;const p=hit?[hit[0],hit[1],hit[2]]:airPoint(o,d);if(!p)return;if(btn===0)SEL.a=p;else if(btn===2)SEL.b=p;else if(!SEL.a||SEL.b){SEL.a=p;SEL.b=null}else SEL.b=p;SEL.ok=false;selDraw();return}
+  if(tool==='select'){if(SEL.shape==='obj'){if(hit)objSelect(hit);return}if(SEL.shape!=='free'){const p=hit?adjOf(hit):airPoint(o,d);if(!p)return;SEL.anchor=p;shapeApply();return}SEL.mask=null;SEL.anchor=null;const p=hit?[hit[0],hit[1],hit[2]]:airPoint(o,d);if(!p)return;if(btn===0)SEL.a=p;else if(btn===2)SEL.b=p;else if(!SEL.a||SEL.b){SEL.a=p;SEL.b=null}else SEL.b=p;SEL.ok=false;selDraw();return}
   if(tool==='paste'){const t=hit?adjOf(hit):airPoint(o,d);if(!t)return;const c=SEL.clip;SEL.pt=[t[0]-Math.floor((c.sx-1)/2),t[1],t[2]-Math.floor((c.sz-1)/2)];ghostDraw();toast('Position gewählt. Jetzt Strg+V oder „Hier einfügen“ drücken.');return}
   if(tool==='pick'){if(hit){EDIT.cur=hit[3];setTool('place');editUI();toast('Ausgewählt: '+stateLabel(M.pal[hit[3]]))}return}
   if(!EDIT.cur){openPicker();return}
@@ -1297,7 +1298,7 @@ $('sPaste').onclick=pasteKey;$('cPaste').onclick=pasteKey;$('cClr').onclick=()=>
 for(const [id,v] of [['xm',[-1,0,0]],['xp',[1,0,0]],['ym',[0,-1,0]],['yp',[0,1,0]],['zm',[0,0,-1]],['zp',[0,0,1]]])$(id).onclick=()=>selNudge(...v);
 $('sOk').onclick=selConfirm;
 $('sMode').onclick=()=>{SEL.mode=SEL.mode==='move'?'size':'move';selUI()};
-for(const b of document.querySelectorAll('#shapes button'))b.onclick=()=>{SEL.shape=b.dataset.s;shapeSave();if(SEL.shape==='free'){SEL.anchor=null;SEL.mask=null;selDraw()}else if(SEL.anchor)shapeApply();else selUI()};
+for(const b of document.querySelectorAll('#shapes button'))b.onclick=()=>{SEL.shape=b.dataset.s;shapeSave();if(SEL.shape==='free'||SEL.shape==='obj'){SEL.anchor=null;SEL.mask=null;selDraw()}else if(SEL.anchor)shapeApply();else selUI()};
 for(const [id,ix] of [['shW',0],['shH',1],['shD',2]]){const el=$(id);el.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter')el.blur()});el.addEventListener('change',()=>{let v=Math.round(+el.value)||1;v=Math.max(1,Math.min(128,v));SEL.size[ix]=v;shapeSave();shapeApply();shapeUI()})}
 $('shHollow').onchange=()=>{SEL.hollow=$('shHollow').checked;shapeSave();shapeApply()};
 $('sStep').onclick=()=>{SEL.step=SEL.step===1?5:SEL.step===5?10:1;selUI()};
@@ -1328,7 +1329,7 @@ renderer.domElement.addEventListener('contextmenu',e=>{if(EDIT.on)e.preventDefau
 /* ---------------- Selection: copy / delete / move / paste ---------------- */
 const SEL={a:null,b:null,box:null,clip:null,step:1,mask:null,anchor:null,pt:null,ghost:null,mode:'move',...(()=>{try{return JSON.parse(localStorage.getItem('litv-shape'))||{}}catch(e){return {}}})()};
 if(!SEL.shape)SEL.shape='free';if(!SEL.size)SEL.size=[9,9,9];if(SEL.hollow===undefined)SEL.hollow=false;
-const SHAPE_N={free:'Auswahl',box:'Würfel',sphere:'Kugel',cyl:'Zylinder',pyr:'Pyramide',cone:'Kegel',dome:'Kuppel'};
+const SHAPE_N={obj:'Objekt',free:'Auswahl',box:'Würfel',sphere:'Kugel',cyl:'Zylinder',pyr:'Pyramide',cone:'Kegel',dome:'Kuppel'};
 function shapeSave(){try{localStorage.setItem('litv-shape',JSON.stringify({shape:SEL.shape,size:SEL.size,hollow:SEL.hollow}))}catch(e){}}
 function shapeIn(sh,w,h,d,i,j,k){
   if(i<0||j<0||k<0||i>=w||j>=h||k>=d)return false;
@@ -1354,9 +1355,34 @@ function shapeApply(){
   SEL.a=[x0,y0,z0];SEL.b=[x1,y1,z1];SEL.ok=false;SEL.mask=sh==='box'&&!SEL.hollow?null:m;SEL.cells=c;selDraw();
 }
 function selEach(r,cb){const sx=r[3]-r[0]+1,sz=r[5]-r[2]+1;let n=0;for(let y=r[1];y<=r[4];y++)for(let z=r[2];z<=r[5];z++)for(let x=r[0];x<=r[3];x++,n++)if(!SEL.mask||SEL.mask[n])cb(x,y,z)}
+/* object selection: flood fill over everything that belongs together */
+const RX_TERRAIN=/^(grass_block|dirt|coarse_dirt|rooted_dirt|podzol|mycelium|dirt_path|grass_path|sand|red_sand|gravel|clay|mud|water|lava|bubble_column|stone|deepslate|tuff|bedrock|netherrack|end_stone|snow_block|powder_snow|ice|packed_ice|blue_ice|andesite|diorite|granite|calcite|sandstone|red_sandstone|terracotta|moss_block|soul_sand|soul_soil)$/;
+const RX_LOOSE=/^(short_grass|grass|tall_grass|fern|large_fern|dandelion|poppy|blue_orchid|allium|azure_bluet|\w+_tulip|oxeye_daisy|cornflower|lily_of_the_valley|wither_rose|sunflower|lilac|rose_bush|peony|dead_bush|brown_mushroom|red_mushroom|snow|lily_pad|seagrass|tall_seagrass|kelp|kelp_plant|sweet_berry_bush|moss_carpet|pink_petals|sugar_cane|cactus|bamboo|vine|glow_lichen|hanging_roots|small_dripleaf|big_dripleaf|big_dripleaf_stem|spore_blossom|azalea|flowering_azalea|torchflower|pitcher_plant)$/;
+const RX_FIELD=/^(farmland|wheat|carrots|potatoes|beetroots|melon_stem|pumpkin_stem|attached_melon_stem|attached_pumpkin_stem|nether_wart|torchflower_crop|pitcher_crop)$/;
+function objClass(v){if(!v)return 0;const P=M.pal[v];if(!P||P.air)return 0;const n=P.id.replace('minecraft:','');if(RX_FIELD.test(n))return 4;if(RX_TERRAIN.test(n))return 1;if(RX_LOOSE.test(n))return 2;return 3}
+function objSelect(hit){
+  const v0=M.vol[IDX(hit[0],hit[1],hit[2])],c0=objClass(v0);if(!c0)return;
+  const LIM=400000,seen=new Uint8Array(M.SX*M.SY*M.SZ),list=[];let n26=true,ok;
+  if(c0===3)ok=v=>objClass(v)===3;                       // building, tree, rock, statue …
+  else if(c0===4)ok=v=>objClass(v)===4;                  // a field: farmland + crops
+  else if(c0===2)ok=v=>objClass(v)===2;                  // a patch of flowers / grass
+  else{const nm=M.pal[v0].id;ok=v=>v&&M.pal[v].id===nm;n26=false} // terrain: same block, face-connected
+  const st=[[hit[0],hit[1],hit[2]]];seen[IDX(hit[0],hit[1],hit[2])]=1;
+  while(st.length&&list.length<LIM){const p=st.pop();list.push(p);
+    for(let dy=-1;dy<=1;dy++)for(let dz=-1;dz<=1;dz++)for(let dx=-1;dx<=1;dx++){if(!dx&&!dy&&!dz)continue;if(!n26&&Math.abs(dx)+Math.abs(dy)+Math.abs(dz)>1)continue;
+      const x=p[0]+dx,y=p[1]+dy,z=p[2]+dz;if(x<0||y<0||z<0||x>=M.SX||y>=M.SY||z>=M.SZ)continue;const i=IDX(x,y,z);if(seen[i])continue;
+      if(ok(M.vol[i])){seen[i]=1;st.push([x,y,z])}}}
+  if(c0===3||c0===4){// take along small plants, snow and carpets resting on the object
+    for(const p of list.slice()){for(const [dx,dy,dz] of [[0,1,0],[1,0,0],[-1,0,0],[0,0,1],[0,0,-1]]){const x=p[0]+dx,y=p[1]+dy,z=p[2]+dz;if(x<0||y<0||z<0||x>=M.SX||y>=M.SY||z>=M.SZ)continue;const i=IDX(x,y,z);if(!seen[i]&&objClass(M.vol[i])===2&&(dy===1||c0===3&&/vine|lichen|cocoa/.test(M.pal[M.vol[i]].id))){seen[i]=1;list.push([x,y,z])}}}}
+  let lo=[1e9,1e9,1e9],hi=[-1,-1,-1];for(const p of list)for(let k=0;k<3;k++){if(p[k]<lo[k])lo[k]=p[k];if(p[k]>hi[k])hi[k]=p[k]}
+  const sx=hi[0]-lo[0]+1,sy=hi[1]-lo[1]+1,sz=hi[2]-lo[2]+1,m=new Uint8Array(sx*sy*sz);
+  for(const p of list)m[((p[1]-lo[1])*sz+(p[2]-lo[2]))*sx+(p[0]-lo[0])]=1;
+  SEL.a=lo;SEL.b=hi;SEL.mask=m;SEL.anchor=null;SEL.ok=false;selDraw();
+  toast((c0===1?'Gelände-Fläche':c0===4?'Feld':c0===2?'Pflanzen':'Objekt')+' erkannt: '+fmt(list.length)+' Blöcke. Mit Enter bestätigen.'+(list.length>=LIM?' (gekürzt)':''));
+}
 function shapeUI(){
   for(const b of document.querySelectorAll('#shapes button'))b.classList.toggle('on',b.dataset.s===SEL.shape);
-  $('selbar').classList.toggle('free',SEL.shape==='free');
+  $('selbar').classList.toggle('free',SEL.shape==='free'||SEL.shape==='obj');
   $('shW').value=SEL.size[0];$('shH').value=SEL.size[1];$('shD').value=SEL.size[2];$('shHollow').checked=SEL.hollow;
 }
 const SFULL=()=>!!(SEL.a&&SEL.b);
@@ -1382,8 +1408,8 @@ function selPos(){const e=$('ebar');if(e&&e.offsetHeight)document.documentElemen
 addEventListener('resize',selPos);
 function selUI(){selPos();
   const r=selRange(),show=EDIT.on&&(r||SEL.clip);document.body.classList.toggle('hassel',!!show);document.body.classList.toggle('selt',EDIT.on&&EDIT.tool==='select');shapeUI();
-  if(r){const sx=r[3]-r[0]+1,sy=r[4]-r[1]+1,sz=r[5]-r[2]+1;$('sInfo').textContent=SFULL()?(SEL.ok?'':'Noch nicht bestätigt · ')+(SEL.anchor?SHAPE_N[SEL.shape]+' ':'')+sx+' × '+sy+' × '+sz+' · '+fmt(SEL.mask?SEL.mask.reduce((a,v)=>a+v,0):sx*sy*sz)+' Felder':(SEL.a?'Ecke 1 gesetzt, jetzt Ecke 2 ':'Ecke 2 gesetzt, jetzt Ecke 1 ')+(document.body.classList.contains('desk')?'(Ecke 1 = Linksklick, Ecke 2 = Rechtsklick)':'antippen')}
-  else $('sInfo').textContent=SEL.clip?'Zwischenablage: '+SEL.clip.sx+' × '+SEL.clip.sy+' × '+SEL.clip.sz:SEL.shape==='free'?(document.body.classList.contains('desk')?'Linksklick = Ecke 1, Rechtsklick = Ecke 2':'Zwei Ecken antippen'):'Tippe auf eine Fläche, um die Form dort aufzustellen';
+  if(r){const sx=r[3]-r[0]+1,sy=r[4]-r[1]+1,sz=r[5]-r[2]+1;$('sInfo').textContent=SFULL()?(SEL.ok?'':'Noch nicht bestätigt · ')+(SEL.anchor||SEL.shape==='obj'&&SEL.mask?SHAPE_N[SEL.shape]+' ':'')+sx+' × '+sy+' × '+sz+' · '+fmt(SEL.mask?SEL.mask.reduce((a,v)=>a+v,0):sx*sy*sz)+' Felder':(SEL.a?'Ecke 1 gesetzt, jetzt Ecke 2 ':'Ecke 2 gesetzt, jetzt Ecke 1 ')+(document.body.classList.contains('desk')?'(Ecke 1 = Linksklick, Ecke 2 = Rechtsklick)':'antippen')}
+  else $('sInfo').textContent=SEL.clip?'Zwischenablage: '+SEL.clip.sx+' × '+SEL.clip.sy+' × '+SEL.clip.sz:SEL.shape==='obj'?'Klicke ein Objekt an, z. B. ein Haus, einen Baum oder ein Feld':SEL.shape==='free'?(document.body.classList.contains('desk')?'Linksklick = Ecke 1, Rechtsklick = Ecke 2':'Zwei Ecken antippen'):'Tippe auf eine Fläche, um die Form dort aufzustellen';
   const full=!!(r&&SFULL()&&SEL.ok);for(const id of ['sCopy','sDel','sFill'])$(id).disabled=!full;for(const id of ['xm','xp','ym','yp','zm','zp'])$(id).disabled=!(SFULL()&&(SEL.ok||SEL.mode==='size'));
   $('sOk').hidden=!(SFULL()&&!SEL.ok);
   $('sPaste').disabled=!SEL.clip;const pm=EDIT.tool==='paste';$('sPaste').classList.toggle('on',pm);$('cPaste').classList.toggle('on',pm);
