@@ -150,10 +150,13 @@ body.fp.edit:not(.desk) #fpHelp{display:none}
 #selbar{position:fixed;left:0;right:0;margin:0 auto;width:max-content;max-width:calc(100vw - 24px);bottom:calc(var(--eb,78px) + 12px);border-radius:var(--r);padding:8px 8px 8px 16px;display:none;gap:8px;align-items:center;flex-wrap:wrap;justify-content:center;z-index:4}
 #sInfo{font-size:14px;color:var(--soft);font-variant-numeric:tabular-nums;min-width:9em}
 #selbar svg{width:18px;height:18px}
-#clipc{position:fixed;top:calc(env(safe-area-inset-top) + 14px);right:calc(env(safe-area-inset-right) + 14px);width:250px;border-radius:var(--r);padding:10px 12px 12px;display:none;flex-direction:column;gap:6px;z-index:5}
+#rcol{position:fixed;top:calc(env(safe-area-inset-top) + 14px);right:calc(env(safe-area-inset-right) + 14px);display:flex;flex-direction:column;gap:10px;z-index:5;max-height:calc(100vh - 200px);overflow:auto}
+#selc{width:250px;border-radius:var(--r);padding:10px 12px 12px;display:none;flex-direction:column;gap:6px}#selc .chd b{font-size:14px}#selcv{width:220px;height:150px;align-self:center;border-radius:10px;background:rgba(0,0,0,.22)}#seli{font-size:13px;color:var(--soft);text-align:center}
+body.edit.selt.hasfull #selc{display:flex}
+#clipc{width:250px;border-radius:var(--r);padding:10px 12px 12px;display:none;flex-direction:column;gap:6px;z-index:5}
 body.edit.selt.hasclip #clipc{display:flex}
-body.side #clipc{right:calc(env(safe-area-inset-right) + 398px)}
-@media(max-width:900px){body.side #clipc{display:none}}
+body.side #rcol{right:calc(env(safe-area-inset-right) + 398px)}
+@media(max-width:900px){body.side #rcol{display:none}#selc{width:200px}#selcv{width:176px;height:120px}}
 #clipc .chd{display:flex;align-items:center;justify-content:space-between}#clipc .chd b{font-size:14px}#clipc .chd .ib{width:32px;height:32px}
 #clipc svg{width:18px;height:18px}
 #clipcv{width:220px;height:150px;align-self:center;border-radius:10px;background:rgba(0,0,0,.22)}
@@ -308,11 +311,12 @@ body.fly #spd{display:flex}
   <button class="pri btn monly" id="eSave" title="Speichern (Strg+S)"><svg viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 19.5h14"/></svg>Speichern</button>
   <button class="ib monly" id="eDone" aria-label="Bearbeiten beenden"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
 </div>
+<div id="rcol"><div id="selc" class="glass" aria-label="Auswahl-Vorschau"><div class="chd"><b>Auswahl</b></div><canvas id="selcv" width="440" height="300"></canvas><div id="seli"></div></div>
 <div id="clipc" class="glass" aria-label="Zwischenablage"><div class="chd"><b>Zwischenablage</b><button class="ib" id="cClr" aria-label="Zwischenablage leeren" title="Zwischenablage leeren"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
   <canvas id="clipcv" width="440" height="300"></canvas><div id="clipi"></div>
   <div class="crow"><b>Drehen</b><button class="ib" data-r="y" title="Um die senkrechte Achse drehen (90°)">↻ Y</button><button class="ib" data-r="x" title="Um die X-Achse kippen (90°)">↻ X</button><button class="ib" data-r="z" title="Um die Z-Achse kippen (90°)">↻ Z</button></div>
   <div class="crow"><b>Spiegeln</b><button class="ib" data-m="x" title="Links/rechts spiegeln (X)">⇋ X</button><button class="ib" data-m="y" title="Oben/unten spiegeln (Y)">⇅ Y</button><button class="ib" data-m="z" title="Vorne/hinten spiegeln (Z)">⇋ Z</button></div>
-  <button id="cPaste" class="pri"><svg viewBox="0 0 24 24"><rect x="6" y="5" width="12" height="16" rx="2"/><path d="M9 5V3.5h6V5"/></svg><span>Einfügen</span></button></div>
+  <button id="cPaste" class="pri"><svg viewBox="0 0 24 24"><rect x="6" y="5" width="12" height="16" rx="2"/><path d="M9 5V3.5h6V5"/></svg><span>Einfügen</span></button></div></div>
 <div id="selbar" class="glass" aria-label="Auswahl">
   <div id="shrow"><button class="ib" id="sBack" title="Zurück zum Bearbeiten-Menü" aria-label="Zurück"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><span class="seg" id="shapes">
     <button data-s="free" title="Frei: zwei Ecken antippen"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg>Frei</button>
@@ -1437,11 +1441,11 @@ function selDraw(){
 function selPos(){const e=$('ebar');if(e&&e.offsetHeight)document.documentElement.style.setProperty('--eb',(innerHeight-e.getBoundingClientRect().top)+'px')}
 addEventListener('resize',selPos);
 function selUI(){selPos();
-  const r=selRange(),show=EDIT.on&&(r||SEL.clip);document.body.classList.toggle('hassel',!!show);document.body.classList.toggle('selt',EDIT.on&&(EDIT.tool==='select'||EDIT.tool==='paste'));shapeUI();
+  const r=selRange(),show=EDIT.on&&(r||SEL.clip);document.body.classList.toggle('hassel',!!show);document.body.classList.toggle('selt',EDIT.on&&(EDIT.tool==='select'||EDIT.tool==='paste'));document.body.classList.toggle('hasfull',!!(EDIT.on&&SFULL()));if(EDIT.on&&SFULL())selPreview();shapeUI();
   if(r){const sx=r[3]-r[0]+1,sy=r[4]-r[1]+1,sz=r[5]-r[2]+1;$('sInfo').textContent=SFULL()?(SEL.ok?'':'Noch nicht bestätigt · ')+(SEL.anchor||SEL.shape==='obj'&&SEL.mask?SHAPE_N[SEL.shape]+' ':'')+sx+' × '+sy+' × '+sz+' · '+fmt(SEL.mask?SEL.mask.reduce((a,v)=>a+v,0):sx*sy*sz)+' Felder':(SEL.a?'Ecke 1 gesetzt, jetzt Ecke 2 ':'Ecke 2 gesetzt, jetzt Ecke 1 ')+(document.body.classList.contains('desk')?'(Ecke 1 = Linksklick, Ecke 2 = Rechtsklick)':'antippen')}
   else $('sInfo').textContent=SEL.clip?'Zwischenablage: '+SEL.clip.sx+' × '+SEL.clip.sy+' × '+SEL.clip.sz:SEL.shape==='obj'?'Klicke ein Objekt an, z. B. ein Haus, einen Baum oder ein Feld':SEL.shape==='free'?(document.body.classList.contains('desk')?'Linksklick = Ecke 1, Rechtsklick = Ecke 2':'Zwei Ecken antippen'):'Tippe auf eine Fläche, um die Form dort aufzustellen';
   const full=!!(r&&SFULL()&&SEL.ok);for(const id of ['sCopy','sDel','sFill'])$(id).disabled=!full;for(const id of ['axX','axY','axZ'])$(id).disabled=!(SFULL()&&(SEL.ok||SEL.mode==='size'));
-  $('sOk').hidden=!(SFULL()&&!SEL.ok||SEL.mv);$('sOk').lastChild.textContent=SEL.mv?'Verschieben bestätigen':'Bestätigen';if(SEL.mv)for(const id of ['sCopy','sDel','sFill'])$(id).disabled=true;
+  $('sOk').hidden=!(SFULL()&&!SEL.ok||SEL.mv);$('sOk').lastChild.textContent=SEL.mv?(SEL.mv.rot?'Änderung bestätigen':'Verschieben bestätigen'):'Bestätigen';if(SEL.mv)for(const id of ['sCopy','sDel','sFill'])$(id).disabled=true;
   $('sPaste').disabled=!SEL.clip;const pm=EDIT.tool==='paste';$('sPaste').classList.toggle('on',pm);$('cPaste').classList.toggle('on',pm);
   const pl=pm?(SEL.pt?'Hier einfügen':'Stelle antippen …'):'Einfügen';$('cPaste').querySelector('span').textContent=pl;$('sPaste').lastChild.textContent=pl;
   document.body.classList.toggle('hasclip',!!(EDIT.on&&SEL.clip));
@@ -1500,14 +1504,28 @@ function selMove(dx,dy,dz){
   mvDraw();selDraw();
 }
 function mvStart(r){const c=readBox(r,SEL.mask);SEL.mv={clip:c,orig:c,rot:0,from:[r[0],r[1],r[2]],a0:SEL.a.slice(),b0:SEL.b.slice(),anc0:SEL.anchor&&SEL.anchor.slice(),mask0:SEL.mask}}
-async function selRotate(n){
-  // rotate the selection around its own vertical axis in 90° steps (preview until confirmed)
-  n=((n%4)+4)%4;if(!n)return;const r=selRange();needOk.mv=1;const blocked=!r||!SFULL()||needOk();needOk.mv=0;if(blocked)return;
+function rotM(ax,deg){const t=deg*Math.PI/180;let c=Math.cos(t),si=Math.sin(t);if(Math.abs(c)<1e-12)c=0;if(Math.abs(si)<1e-12)si=0;
+  return ax==='x'?[[1,0,0],[0,c,-si],[0,si,c]]:ax==='y'?[[c,0,si],[0,1,0],[-si,0,c]]:[[c,-si,0],[si,c,0],[0,0,1]]}
+async function rotClip(c,ax,deg){
+  // rotate a block clip by any angle around its centre (nearest block), block states follow the nearest 90° turn
+  const R=rotM(ax,deg),s=[c.sx,c.sy,c.sz],cs=s.map(v=>v/2),e=[0,0,0];
+  for(const cx of [0,1])for(const cy of [0,1])for(const cz of [0,1]){const p=mulR(R,[cx*s[0]-cs[0],cy*s[1]-cs[1],cz*s[2]-cs[2]]);for(let i=0;i<3;i++)e[i]=Math.max(e[i],Math.abs(p[i]))}
+  const n=e.map(v=>Math.max(1,Math.ceil(2*v-1e-6))),cn=n.map(v=>v/2),Ri=[[R[0][0],R[1][0],R[2][0]],[R[0][1],R[1][1],R[2][1]],[R[0][2],R[1][2],R[2][2]]];
+  const out=new Uint16Array(n[0]*n[1]*n[2]).fill(SKIP);let k=0;
+  for(let y=0;y<n[1];y++)for(let z=0;z<n[2];z++)for(let x=0;x<n[0];x++,k++){const q=mulR(Ri,[x+.5-cn[0],y+.5-cn[1],z+.5-cn[2]]);
+    const X=Math.floor(q[0]+cs[0]+1e-7),Y=Math.floor(q[1]+cs[1]+1e-7),Z=Math.floor(q[2]+cs[2]+1e-7);if(X<0||Y<0||Z<0||X>=s[0]||Y>=s[1]||Z>=s[2])continue;out[k]=c.d[(Y*s[2]+Z)*s[0]+X]}
+  const qt=((Math.round(deg/90)%4)+4)%4;
+  if(qt){const Rq=rotM(ax,qt*90).map(r=>r.map(Math.round)),cache=new Map();
+    for(let i=0;i<out.length;i++){const v=out[i];if(!v||v===SKIP)continue;let nv=cache.get(v);if(nv===undefined){const P=M.pal[v],pr=P.props||{};nv=Object.keys(pr).length?await addState(P.id,xformProps(P.id,pr,Rq)):v;cache.set(v,nv)}out[i]=nv}}
+  return {sx:n[0],sy:n[1],sz:n[2],d:out};
+}
+async function selRotate(ax,deg){
+  // rotate the selection around its own centre (preview until confirmed)
+  if(!deg)return;const r=selRange();needOk.mv=1;const blocked=!r||!SFULL()||needOk();needOk.mv=0;if(blocked)return;
   const first=!SEL.mv;if(first)mvStart(r);
-  let c=SEL.mv.clip;for(let i=0;i<n;i++)c=await xformClip(c,ROT.y);
-  const cx=r[0]+(r[3]-r[0]+1)/2,cz=r[2]+(r[5]-r[2]+1)/2,lo=[Math.round(cx-c.sx/2),r[1],Math.round(cz-c.sz/2)];
-  if(lo[0]<0||lo[2]<0||lo[0]+c.sx>M.SX||lo[2]+c.sz>M.SZ){if(first)SEL.mv=null;toast('So gedreht passt es nicht mehr ins Schematic');selDraw();return}
-  SEL.mv.clip=c;SEL.mv.rot=(SEL.mv.rot+n)%4;SEL.a=lo;SEL.b=[lo[0]+c.sx-1,r[4],lo[2]+c.sz-1];SEL.anchor=null;
+  const c=await rotClip(SEL.mv.clip,ax,deg),ctr=[0,1,2].map(i=>r[i]+(r[i+3]-r[i]+1)/2),n=[c.sx,c.sy,c.sz],lo=n.map((v,i)=>Math.round(ctr[i]-v/2));
+  if(lo.some((v,i)=>v<0||v+n[i]>[M.SX,M.SY,M.SZ][i])){if(first)SEL.mv=null;toast('So gedreht passt es nicht mehr ins Schematic');selDraw();return}
+  SEL.mv.clip=c;SEL.mv.rot=(SEL.mv.rot||0)+1;SEL.a=lo;SEL.b=lo.map((v,i)=>v+n[i]-1);SEL.anchor=null;
   let has=false;const mk=new Uint8Array(c.d.length);for(let i=0;i<c.d.length;i++){if(c.d[i]===SKIP)has=true;else mk[i]=1}SEL.mask=has?mk:null;
   if(first)toast('Vorschau: Mit Enter oder „Bestätigen“ übernehmen, Esc bricht ab.');
   mvDraw();selDraw();
@@ -1611,8 +1629,9 @@ function gizBuild(){
     const sh=mk(new THREE.CylinderGeometry(.05,.05,1.1,10),col,a);sh.position.y=.75;sub.add(sh);
     const hd=mk(new THREE.ConeGeometry(.16,.4,16),col,a);hd.position.y=1.45;sub.add(hd);
     const hit=mk(new THREE.CylinderGeometry(.22,.22,1.6,8),col,a,false);hit.position.y=.95;sub.add(hit);g.add(sub)}
-  const ring=mk(new THREE.TorusGeometry(.55,.045,8,48),0xfacc15,'rot');ring.rotation.x=Math.PI/2;g.add(ring);
-  const rh=mk(new THREE.TorusGeometry(.55,.16,6,32),0xfacc15,'rot',false);rh.rotation.x=Math.PI/2;g.add(rh);
+  const ring=mk(new THREE.TorusGeometry(.62,.05,8,48),0xfacc15,'rotY');ring.rotation.x=Math.PI/2;g.add(ring);
+  const vr=new THREE.Group();vr.add(mk(new THREE.TorusGeometry(.9,.045,8,56),0xe879f9,'rotV'));vr.add(mk(new THREE.TorusGeometry(.9,.15,6,40),0xe879f9,'rotV',false));g.add(vr);GIZ.vr=vr;
+  const rh=mk(new THREE.TorusGeometry(.62,.15,6,32),0xfacc15,'rotY',false);rh.rotation.x=Math.PI/2;g.add(rh);
   const dot=mk(new THREE.SphereGeometry(.17,12,8),0xffffff,'xz');const dh=mk(new THREE.SphereGeometry(.3,8,6),0xffffff,'xz',false);g.add(dh);g.add(dot);
   return g;
 }
@@ -1623,12 +1642,16 @@ function gizUpdate(){
   GIZ.c=[t.lo[0]+t.size[0]/2,t.lo[1]+t.size[1]/2,t.lo[2]+t.size[2]/2];
   GIZ.g.position.set(GIZ.c[0]+group.position.x,GIZ.c[1],GIZ.c[2]+group.position.z);req();
 }
-function gizScale(){const d=camera.position.distanceTo(GIZ.g.position);GIZ.g.scale.setScalar(Math.max(.3,d*.09))}
+function gizScale(){const d=camera.position.distanceTo(GIZ.g.position);GIZ.g.scale.setScalar(Math.max(.3,d*.09));
+  if(GIZ.vr&&!GIZ.drag){const f=new THREE.Vector3();camera.getWorldDirection(f);GIZ.vax=Math.abs(f.x)>Math.abs(f.z)?'x':'z';GIZ.vr.rotation.set(0,GIZ.vax==='x'?Math.PI/2:0,0)}}
 function gizRay(e){const rc=new THREE.Raycaster();rc.setFromCamera(new THREE.Vector2(e.clientX/innerWidth*2-1,-(e.clientY/innerHeight)*2+1),camera);return rc}
 function gizPick(e){if(!GIZ.g||FP.on&&locked())return null;gizScale();GIZ.g.updateMatrixWorld(true);const h=gizRay(e).intersectObject(GIZ.g,true);return h.length?h[0].object.userData.axis:null}
 function gizParam(e,axis){
   const ray=gizRay(e).ray,C=GIZ.g.position.clone().sub(new THREE.Vector3(GIZ.off?GIZ.off[0]:0,GIZ.off?GIZ.off[1]:0,GIZ.off?GIZ.off[2]:0));
-  if(axis==='rot'){if(Math.abs(ray.direction.y)<1e-4)return null;const t=(C.y-ray.origin.y)/ray.direction.y;if(t<=0)return null;const p=ray.origin.clone().addScaledVector(ray.direction,t);return [Math.atan2(p.z-C.z,p.x-C.x)]}
+  if(axis==='rotY'||axis==='rotV'){const ax=axis==='rotY'?'y':GIZ.vax,A=new THREE.Vector3(ax==='x'?1:0,ax==='y'?1:0,ax==='z'?1:0);
+    const U=ax==='y'?new THREE.Vector3(0,0,1):ax==='x'?new THREE.Vector3(0,1,0):new THREE.Vector3(1,0,0),V=new THREE.Vector3().crossVectors(A,U);
+    const dn=ray.direction.dot(A);if(Math.abs(dn)<.03)return null;const t=C.clone().sub(ray.origin).dot(A)/dn;if(t<=0)return null;
+    const p=ray.origin.clone().addScaledVector(ray.direction,t).sub(C);return [Math.atan2(p.dot(V),p.dot(U))]}
   if(axis==='xz'){if(Math.abs(ray.direction.y)<1e-4)return null;const t=(C.y-ray.origin.y)/ray.direction.y;if(t<=0)return null;const p=ray.origin.clone().addScaledVector(ray.direction,t);return [p.x,p.z]}
   const A=new THREE.Vector3(axis==='x'?1:0,axis==='y'?1:0,axis==='z'?1:0),w=C.clone().sub(ray.origin),b=A.dot(ray.direction),den=1-b*b;
   if(den<1e-4)return null;return [(b*w.dot(ray.direction)-w.dot(A))/den];
@@ -1643,9 +1666,10 @@ addEventListener('pointerdown',e=>{
 addEventListener('pointermove',e=>{
   if(!GIZ.drag){if(GIZ.g&&e.pointerType==='mouse'&&!e.buttons){const a=gizPick(e);if(a!==GIZ.hover){gizHighlight(a);renderer.domElement.style.cursor=a?'grab':''}}return}
   const D=GIZ.drag;if(e.pointerId!==D.id)return;e.stopPropagation();const p=gizParam(e,D.axis);if(!p)return;
-  if(D.axis==='rot'){let a=p[0]-D.p0[0];while(a>Math.PI)a-=2*Math.PI;while(a<-Math.PI)a+=2*Math.PI;D.acc=(D.acc||0)+a;D.p0=p;
-    const q=Math.round(D.acc/(Math.PI/2));D.q=q;const ry=-q*Math.PI/2;if(D.box)D.box.rotation.y=ry;if(D.mv)D.mv.rotation.y=ry;GIZ.g.rotation.y=ry;
-    $('sInfo').textContent='Drehen: '+(((q%4)+4)%4*90)+'°';req();return}
+  if(D.axis==='rotY'||D.axis==='rotV'){let a=p[0]-D.p0[0];while(a>Math.PI)a-=2*Math.PI;while(a<-Math.PI)a+=2*Math.PI;D.acc=(D.acc||0)+a;D.p0=p;
+    let deg=Math.round(D.acc*180/Math.PI);const sn=Math.round(deg/15)*15;if(Math.abs(deg-sn)<=4||e.shiftKey)deg=sn;D.deg=deg;D.ax=D.axis==='rotY'?'y':GIZ.vax;
+    const th=deg*Math.PI/180;for(const o of [D.box,D.mv]){if(!o)continue;o.rotation.set(0,0,0);o.rotation[D.ax]=th}
+    $('sInfo').textContent='Drehen um '+D.ax.toUpperCase()+': '+deg+'°';req();return}
   let d=[0,0,0];if(D.axis==='xz'){d[0]=Math.round(p[0]-D.p0[0]);d[2]=Math.round(p[1]-D.p0[1])}else d['xyz'.indexOf(D.axis)]=Math.round(p[0]-D.p0[0]);
   const lim=[M.SX,M.SY,M.SZ];for(let i=0;i<3;i++){d[i]=Math.max(-D.t.lo[i],Math.min(lim[i]-D.t.size[i]-D.t.lo[i],d[i]))}
   D.d=d;GIZ.g.position.set(D.base.x+d[0],D.base.y+d[1],D.base.z+d[2]);if(D.box)D.box.position.set(D.box0.x+d[0],D.box0.y+d[1],D.box0.z+d[2]);if(D.mv)D.mv.position.set(D.mv0.x+d[0],D.mv0.y+d[1],D.mv0.z+d[2]);
@@ -1653,18 +1677,18 @@ addEventListener('pointermove',e=>{
 },true);
 function gizEnd(e){
   const D=GIZ.drag;if(!D||e.pointerId!==D.id)return;e.stopPropagation();GIZ.drag=null;controls.enabled=true;gizHighlight(null);
-  if(D.axis==='rot'){GIZ.g.rotation.y=0;if(D.box)D.box.rotation.y=0;if(D.mv)D.mv.rotation.y=0;const q=D.q||0;
-    if(!(((q%4)+4)%4)){selUI();gizUpdate();return}
-    if(D.t.kind==='ghost'){(async()=>{for(let i=0;i<((q%4)+4)%4;i++)await clipXform(ROT.y)})();return}
-    selRotate(q);return}
+  if(D.axis==='rotY'||D.axis==='rotV'){for(const o of [D.box,D.mv])if(o)o.rotation.set(0,0,0);const deg=((D.deg||0)%360+360)%360;
+    if(!deg){selUI();gizUpdate();return}
+    if(D.t.kind==='ghost'){(async()=>{SEL.clip=await rotClip(SEL.clip,D.ax,deg);clipPreview();ghostDraw()})();return}
+    selRotate(D.ax,deg);return}
   const [dx,dy,dz]=D.d;if(!dx&&!dy&&!dz){selUI();gizUpdate();return}
   if(D.t.kind==='ghost'){SEL.pt=[SEL.pt[0]+dx,SEL.pt[1]+dy,SEL.pt[2]+dz];ghostDraw();return}
   if(D.box)D.box.position.copy(D.box0);SEL.tmp=1;try{selMove(dx,dy,dz)}finally{SEL.tmp=0}
 }
 addEventListener('pointerup',gizEnd,true);addEventListener('pointercancel',gizEnd,true);
 
-function clipPreview(){
-  const c=SEL.clip,cv=$('clipcv');if(!c||!cv)return;const g=cv.getContext('2d');g.clearRect(0,0,cv.width,cv.height);
+function drawIso(cv,c){
+  if(!c||!cv)return 0;const g=cv.getContext('2d');g.clearRect(0,0,cv.width,cv.height);
   const {sx,sy,sz,d}=c,has=(x,y,z)=>{if(x<0||y<0||z<0||x>=sx||y>=sy||z>=sz)return false;const v=d[(y*sz+z)*sx+x];return v&&v!==SKIP&&M.pal[v]&&!M.pal[v].air};
   let lo=[1e9,1e9,1e9],hi=[-1,-1,-1];for(let y=0;y<sy;y++)for(let z=0;z<sz;z++)for(let x=0;x<sx;x++)if(has(x,y,z)){const q=[x,y,z];for(let i=0;i<3;i++){lo[i]=Math.min(lo[i],q[i]);hi[i]=Math.max(hi[i],q[i]+1)}}
   if(hi[0]<0){lo=[0,0,0];hi=[1,1,1]}
@@ -1679,8 +1703,12 @@ function clipPreview(){
     if(!has(x+1,y,z))poly([P(x+1,y,z),P(x+1,y+1,z),P(x+1,y+1,z+1),P(x+1,y,z+1)],col,.78);
     if(!has(x,y,z+1))poly([P(x,y,z+1),P(x+1,y,z+1),P(x+1,y+1,z+1),P(x,y+1,z+1)],col,.6)}
   let n=0;for(const v of d)if(v&&v!==SKIP)n++;
-  $('clipi').textContent=sx+' × '+sy+' × '+sz+' · '+fmt(n)+' Blöcke';
+  return n;
 }
+function clipPreview(){const c=SEL.clip;if(!c)return;const n=drawIso($('clipcv'),c);$('clipi').textContent=c.sx+' × '+c.sy+' × '+c.sz+' · '+fmt(n)+' Blöcke'}
+let selPT=0;function selPreview(){clearTimeout(selPT);selPT=setTimeout(()=>{const r=selRange();if(!r||!SFULL()||!EDIT.on)return;const vol=(r[3]-r[0]+1)*(r[4]-r[1]+1)*(r[5]-r[2]+1);
+  if(!SEL.mv&&vol>3e6){const cv=$('selcv');cv.getContext('2d').clearRect(0,0,cv.width,cv.height);$('seli').textContent='Zu groß für die Vorschau';return}
+  const c=SEL.mv?SEL.mv.clip:readBox(r,SEL.mask);const n=drawIso($('selcv'),c);$('seli').textContent=c.sx+' × '+c.sy+' × '+c.sz+' · '+fmt(n)+' Blöcke'+(SEL.mv?' · Vorschau':'')},120)}
 
 /* tap to inspect: voxel DDA */
 let down=null;
@@ -1746,7 +1774,7 @@ const hideHint=()=>$('hint').classList.add('gone');setTimeout(hideHint,9000);ren
 
 /* demo */
 loop();
-window.__viewer={buildLitematic,EDIT,SEL,GIZ,selRotate,clipXform,ROT,MIR,xformProps,selCopy,selDelete,selMove,pasteAt,editAt,undo,FP,fpEnter,fpExit,fpStep,openBuffer,loadPackFile,retexture,get M(){return M},render:()=>renderer.render(scene,camera),camera,controls};
+window.__viewer={buildLitematic,EDIT,SEL,GIZ,selRotate,rotClip,clipXform,ROT,MIR,xformProps,selCopy,selDelete,selMove,pasteAt,editAt,undo,FP,fpEnter,fpExit,fpStep,openBuffer,loadPackFile,retexture,get M(){return M},render:()=>renderer.render(scene,camera),camera,controls};
 /* home screen + recent files (kept on this device) */
 const short=n=>n.replace(/\.litematic$/i,'');
 function showHome(on){document.body.classList.toggle('home',on);$('home').hidden=!on;if(on){if(FP.on)fpExit();panel(null);renderRecent()}req()}
