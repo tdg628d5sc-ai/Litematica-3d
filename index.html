@@ -177,6 +177,7 @@ body.edit.selt #selbar{display:flex}
 #selbar .mv{display:flex;gap:4px;align-items:center;padding-left:8px;border-left:1px solid var(--line)}
 #selbar .mv b{font-size:13px;color:var(--soft);font-weight:500;margin-right:4px}
 #selbar button:disabled{opacity:.35;cursor:default}
+#sOk{background:var(--acc);color:var(--accInk);border-color:transparent}#sOk[hidden]{display:none}
 body.edit.hassel.lay #bottom{bottom:calc(env(safe-area-inset-bottom) + 210px)}
 body.fp #selbar{bottom:auto;top:calc(env(safe-area-inset-top) + 140px)}
 #pick{position:fixed;inset:0;z-index:8;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.35);padding:16px}
@@ -309,6 +310,7 @@ body.fly #spd{display:flex}
   <span id="shsize"><label>B<input id="shW" type="number" min="1" max="128" inputmode="numeric"></label><label>H<input id="shH" type="number" min="1" max="128" inputmode="numeric"></label><label>T<input id="shD" type="number" min="1" max="128" inputmode="numeric"></label>
   <label class="chk"><input id="shHollow" type="checkbox">hohl</label></span></div>
   <span id="sInfo"></span>
+  <button id="sOk" class="pri" hidden title="Auswahl bestätigen (Enter)"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Bestätigen</button>
   <button id="sCopy" title="Kopieren (Strg+C)"><svg viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5.5A1.5 1.5 0 0 0 14.5 4h-9A1.5 1.5 0 0 0 4 5.5v9A1.5 1.5 0 0 0 5.5 16H8"/></svg>Kopieren</button>
   <button id="sPaste" title="Einfügen (Strg+V), dann Stelle antippen"><svg viewBox="0 0 24 24"><rect x="6" y="5" width="12" height="16" rx="2"/><path d="M9 5V3.5h6V5"/></svg>Einfügen</button>
   <button id="sDel" title="Löschen (Entf)"><svg viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>Löschen</button>
@@ -1188,11 +1190,11 @@ function airPoint(o,d){
   p=p.map(Math.floor);
   return [Math.max(0,Math.min(M.SX-1,p[0])),Math.max(0,Math.min(M.SY-1,p[1])),Math.max(0,Math.min(M.SZ-1,p[2]))];
 }
-function editAt(o,d,tool){
+function editAt(o,d,tool,btn){
   if(!M)return;
   const hit=dda(o,d);
   if(tool==='break'){if(hit){setBlock(hit[0],hit[1],hit[2],0);flash(hit[0],hit[1],hit[2])}return}
-  if(tool==='select'){if(SEL.shape!=='free'){const p=hit?adjOf(hit):airPoint(o,d);if(!p)return;SEL.anchor=p;shapeApply();return}SEL.mask=null;SEL.anchor=null;const p=hit?[hit[0],hit[1],hit[2]]:airPoint(o,d);if(!p)return;if(!SEL.a||SEL.b){SEL.a=p;SEL.b=null}else SEL.b=p;selDraw();return}
+  if(tool==='select'){if(SEL.shape!=='free'){const p=hit?adjOf(hit):airPoint(o,d);if(!p)return;SEL.anchor=p;shapeApply();return}SEL.mask=null;SEL.anchor=null;const p=hit?[hit[0],hit[1],hit[2]]:airPoint(o,d);if(!p)return;if(btn===0)SEL.a=p;else if(btn===2)SEL.b=p;else if(!SEL.a||SEL.b){SEL.a=p;SEL.b=null}else SEL.b=p;SEL.ok=false;selDraw();return}
   if(tool==='paste'){const t=hit?adjOf(hit):airPoint(o,d);if(!t)return;const c=SEL.clip;SEL.pt=[t[0]-Math.floor((c.sx-1)/2),t[1],t[2]-Math.floor((c.sz-1)/2)];ghostDraw();toast('Position gewählt. Jetzt Strg+V oder „Hier einfügen“ drücken.');return}
   if(tool==='pick'){if(hit){EDIT.cur=hit[3];setTool('place');editUI();toast('Ausgewählt: '+stateLabel(M.pal[hit[3]]))}return}
   if(!EDIT.cur){openPicker();return}
@@ -1293,9 +1295,10 @@ $('tSel').onclick=()=>setTool('select');$('sCopy').onclick=selCopy;$('sDel').onc
 for(const b of document.querySelectorAll('#clipc [data-r]'))b.onclick=()=>clipXform(ROT[b.dataset.r]);for(const b of document.querySelectorAll('#clipc [data-m]'))b.onclick=()=>clipXform(MIR[b.dataset.m]);
 $('sPaste').onclick=pasteKey;$('cPaste').onclick=pasteKey;$('cClr').onclick=()=>{SEL.clip=null;pasteCancel();selUI()};
 for(const [id,v] of [['xm',[-1,0,0]],['xp',[1,0,0]],['ym',[0,-1,0]],['yp',[0,1,0]],['zm',[0,0,-1]],['zp',[0,0,1]]])$(id).onclick=()=>selNudge(...v);
+$('sOk').onclick=selConfirm;
 $('sMode').onclick=()=>{SEL.mode=SEL.mode==='move'?'size':'move';selUI()};
 for(const b of document.querySelectorAll('#shapes button'))b.onclick=()=>{SEL.shape=b.dataset.s;shapeSave();if(SEL.shape==='free'){SEL.anchor=null;SEL.mask=null;selDraw()}else if(SEL.anchor)shapeApply();else selUI()};
-for(const [id,ix] of [['shW',0],['shH',1],['shD',2]]){const el=$(id);el.addEventListener('keydown',e=>e.stopPropagation());el.addEventListener('change',()=>{let v=Math.round(+el.value)||1;v=Math.max(1,Math.min(128,v));SEL.size[ix]=v;shapeSave();shapeApply();shapeUI()})}
+for(const [id,ix] of [['shW',0],['shH',1],['shD',2]]){const el=$(id);el.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter')el.blur()});el.addEventListener('change',()=>{let v=Math.round(+el.value)||1;v=Math.max(1,Math.min(128,v));SEL.size[ix]=v;shapeSave();shapeApply();shapeUI()})}
 $('shHollow').onchange=()=>{SEL.hollow=$('shHollow').checked;shapeSave();shapeApply()};
 $('sStep').onclick=()=>{SEL.step=SEL.step===1?5:SEL.step===5?10:1;selUI()};
 $('tBreak').onclick=()=>setTool('break');$('tPlace').onclick=()=>setTool('place');$('tPick').onclick=()=>setTool('pick');
@@ -1313,12 +1316,13 @@ addEventListener('keydown',e=>{if(!M||e.target.tagName==='INPUT')return;
   if(!EDIT.on)return;
   if(e.code==='Digit4')setTool('select');
   if(EDIT.tool==='paste'&&e.code==='Escape'){pasteCancel();return}
-  if((SEL.b||(EDIT.tool==='paste'&&SEL.pt))&&!FP.on){const mv={ArrowLeft:[-1,0,0],ArrowRight:[1,0,0],ArrowUp:[0,0,-1],ArrowDown:[0,0,1],PageUp:[0,1,0],PageDown:[0,-1,0]}[e.code];if(mv){e.preventDefault();selNudge(...mv);return}if(e.code==='Delete'||e.code==='Backspace'){e.preventDefault();selDelete();return}}
+  if((e.code==='Enter'||e.code==='NumpadEnter')&&SFULL()&&!SEL.ok){e.preventDefault();selConfirm();return}
+  if((SFULL()||(EDIT.tool==='paste'&&SEL.pt))&&!FP.on){const mv={ArrowLeft:[-1,0,0],ArrowRight:[1,0,0],ArrowUp:[0,0,-1],ArrowDown:[0,0,1],PageUp:[0,1,0],PageDown:[0,-1,0]}[e.code];if(mv){e.preventDefault();selNudge(...mv);return}if(e.code==='Delete'||e.code==='Backspace'){e.preventDefault();selDelete();return}}
   if(e.code==='Escape'&&SEL.a&&!FP.on){selClear();return}
   if(e.code==='Digit1')setTool('break');if(e.code==='Digit2')setTool('place');if(e.code==='Digit3')setTool('pick');if(e.code==='KeyP')openPicker();
 });
 // Minecraft-style mouse in first person (pointer locked): left = break, right = place, middle = pick
-renderer.domElement.addEventListener('mousedown',e=>{if(!EDIT.on||!FP.on||!locked())return;e.preventDefault();const ndc=new THREE.Vector2(0,0),rc=new THREE.Raycaster();rc.setFromCamera(ndc,camera);const o=rc.ray.origin.clone().sub(group.position);editAt(o,rc.ray.direction,(EDIT.tool==='select'||EDIT.tool==='paste')&&e.button===0?EDIT.tool:e.button===0?'break':e.button===2?'place':'pick')});
+renderer.domElement.addEventListener('mousedown',e=>{if(!EDIT.on||!FP.on||!locked())return;e.preventDefault();const ndc=new THREE.Vector2(0,0),rc=new THREE.Raycaster();rc.setFromCamera(ndc,camera);const o=rc.ray.origin.clone().sub(group.position);const st=EDIT.tool==='select'&&(e.button===0||e.button===2)||EDIT.tool==='paste'&&e.button===0;editAt(o,rc.ray.direction,st?EDIT.tool:e.button===0?'break':e.button===2?'place':'pick',e.button)});
 renderer.domElement.addEventListener('contextmenu',e=>{if(EDIT.on)e.preventDefault()});
 
 /* ---------------- Selection: copy / delete / move / paste ---------------- */
@@ -1347,7 +1351,7 @@ function shapeApply(){
     if(!shapeIn(sh,w,h,d,i,j,k))continue;
     if(SEL.hollow&&shapeIn(sh,w,h,d,i-1,j,k)&&shapeIn(sh,w,h,d,i+1,j,k)&&shapeIn(sh,w,h,d,i,j-1,k)&&shapeIn(sh,w,h,d,i,j+1,k)&&shapeIn(sh,w,h,d,i,j,k-1)&&shapeIn(sh,w,h,d,i,j,k+1))continue;
     m[n]=1;c++}
-  SEL.a=[x0,y0,z0];SEL.b=[x1,y1,z1];SEL.mask=sh==='box'&&!SEL.hollow?null:m;SEL.cells=c;selDraw();
+  SEL.a=[x0,y0,z0];SEL.b=[x1,y1,z1];SEL.ok=false;SEL.mask=sh==='box'&&!SEL.hollow?null:m;SEL.cells=c;selDraw();
 }
 function selEach(r,cb){const sx=r[3]-r[0]+1,sz=r[5]-r[2]+1;let n=0;for(let y=r[1];y<=r[4];y++)for(let z=r[2];z<=r[5];z++)for(let x=r[0];x<=r[3];x++,n++)if(!SEL.mask||SEL.mask[n])cb(x,y,z)}
 function shapeUI(){
@@ -1355,14 +1359,17 @@ function shapeUI(){
   $('selbar').classList.toggle('free',SEL.shape==='free');
   $('shW').value=SEL.size[0];$('shH').value=SEL.size[1];$('shD').value=SEL.size[2];$('shHollow').checked=SEL.hollow;
 }
-function selRange(){if(!SEL.a)return null;const b=SEL.b||SEL.a;return [Math.min(SEL.a[0],b[0]),Math.min(SEL.a[1],b[1]),Math.min(SEL.a[2],b[2]),Math.max(SEL.a[0],b[0]),Math.max(SEL.a[1],b[1]),Math.max(SEL.a[2],b[2])]}
+const SFULL=()=>!!(SEL.a&&SEL.b);
+function needOk(){if(SEL.ok)return false;toast('Bestätige die Auswahl zuerst mit Enter oder „Bestätigen“.');return true}
+function selConfirm(){if(!SFULL()||SEL.ok)return;SEL.ok=true;selDraw();toast('Auswahl bestätigt')}
+function selRange(){const A=SEL.a||SEL.b,b=SEL.b||SEL.a;if(!A)return null;return [Math.min(A[0],b[0]),Math.min(A[1],b[1]),Math.min(A[2],b[2]),Math.max(A[0],b[0]),Math.max(A[1],b[1]),Math.max(A[2],b[2])]}
 function selDraw(){
   if(SEL.box){scene.remove(SEL.box);SEL.box.traverse(o=>{if(o.geometry)o.geometry.dispose()});SEL.box=null}
   const r=selRange();
   if(r){const sx=r[3]-r[0]+1,sy=r[4]-r[1]+1,sz=r[5]-r[2]+1;const g=new THREE.Group();
     const geo=new THREE.BoxGeometry(sx+.06,sy+.06,sz+.06);
     g.add(new THREE.Mesh(geo,new THREE.MeshBasicMaterial({color:0x4ade80,transparent:true,opacity:.18,depthWrite:false})));
-    const ln=new THREE.LineSegments(new THREE.EdgesGeometry(geo),new THREE.LineBasicMaterial({color:SEL.b?0xfde047:0x4ade80}));g.add(ln);
+    const ln=new THREE.LineSegments(new THREE.EdgesGeometry(geo),new THREE.LineBasicMaterial({color:SEL.ok?0x4ade80:0xfde047}));g.add(ln);
     if(SEL.mask){g.children[0].material.opacity=.05;let cnt=0;const sh=[];let n=0;
       const mk=(x,y,z)=>x>=0&&y>=0&&z>=0&&x<sx&&y<sy&&z<sz&&SEL.mask[(y*sz+z)*sx+x];
       for(let y=0;y<sy;y++)for(let z=0;z<sz;z++)for(let x=0;x<sx;x++,n++)if(SEL.mask[n]&&!(mk(x-1,y,z)&&mk(x+1,y,z)&&mk(x,y-1,z)&&mk(x,y+1,z)&&mk(x,y,z-1)&&mk(x,y,z+1)))sh.push(x,y,z);
@@ -1375,16 +1382,17 @@ function selPos(){const e=$('ebar');if(e&&e.offsetHeight)document.documentElemen
 addEventListener('resize',selPos);
 function selUI(){selPos();
   const r=selRange(),show=EDIT.on&&(r||SEL.clip);document.body.classList.toggle('hassel',!!show);document.body.classList.toggle('selt',EDIT.on&&EDIT.tool==='select');shapeUI();
-  if(r){const sx=r[3]-r[0]+1,sy=r[4]-r[1]+1,sz=r[5]-r[2]+1;$('sInfo').textContent=SEL.b?(SEL.anchor?SHAPE_N[SEL.shape]+' ':'')+sx+' × '+sy+' × '+sz+' · '+fmt(SEL.mask?SEL.mask.reduce((a,v)=>a+v,0):sx*sy*sz)+' Felder':'Ecke 1 gesetzt, jetzt Ecke 2 antippen'}
-  else $('sInfo').textContent=SEL.clip?'Zwischenablage: '+SEL.clip.sx+' × '+SEL.clip.sy+' × '+SEL.clip.sz:SEL.shape==='free'?'Zwei Ecken antippen':'Tippe auf eine Fläche, um die Form dort aufzustellen';
-  const full=!!(r&&SEL.b);for(const id of ['sCopy','sDel','sFill','xm','xp','ym','yp','zm','zp'])$(id).disabled=!full;
+  if(r){const sx=r[3]-r[0]+1,sy=r[4]-r[1]+1,sz=r[5]-r[2]+1;$('sInfo').textContent=SFULL()?(SEL.ok?'':'Noch nicht bestätigt · ')+(SEL.anchor?SHAPE_N[SEL.shape]+' ':'')+sx+' × '+sy+' × '+sz+' · '+fmt(SEL.mask?SEL.mask.reduce((a,v)=>a+v,0):sx*sy*sz)+' Felder':(SEL.a?'Ecke 1 gesetzt, jetzt Ecke 2 ':'Ecke 2 gesetzt, jetzt Ecke 1 ')+(document.body.classList.contains('desk')?'(Ecke 1 = Linksklick, Ecke 2 = Rechtsklick)':'antippen')}
+  else $('sInfo').textContent=SEL.clip?'Zwischenablage: '+SEL.clip.sx+' × '+SEL.clip.sy+' × '+SEL.clip.sz:SEL.shape==='free'?(document.body.classList.contains('desk')?'Linksklick = Ecke 1, Rechtsklick = Ecke 2':'Zwei Ecken antippen'):'Tippe auf eine Fläche, um die Form dort aufzustellen';
+  const full=!!(r&&SFULL()&&SEL.ok);for(const id of ['sCopy','sDel','sFill'])$(id).disabled=!full;for(const id of ['xm','xp','ym','yp','zm','zp'])$(id).disabled=!(SFULL()&&(SEL.ok||SEL.mode==='size'));
+  $('sOk').hidden=!(SFULL()&&!SEL.ok);
   $('sPaste').disabled=!SEL.clip;const pm=EDIT.tool==='paste';$('sPaste').classList.toggle('on',pm);$('cPaste').classList.toggle('on',pm);
   const pl=pm?(SEL.pt?'Hier einfügen':'Stelle antippen …'):'Einfügen';$('cPaste').querySelector('span').textContent=pl;$('sPaste').lastChild.textContent=pl;
   document.body.classList.toggle('hasclip',!!(EDIT.on&&SEL.clip));
   $('sMode').textContent=SEL.mode==='move'?'Verschieben':'Größe';$('sMode').classList.toggle('on',SEL.mode==='size');
   if(pm){for(const id of ['xm','xp','ym','yp','zm','zp'])$(id).disabled=!SEL.pt}$('sStep').textContent=SEL.step+'×';
 }
-function selClear(){SEL.a=SEL.b=SEL.mask=SEL.anchor=null;selDraw()}
+function selClear(){SEL.a=SEL.b=SEL.mask=SEL.anchor=null;SEL.ok=false;selDraw()}
 function remeshBox(x0,y0,z0,x1,y1,z1){
   const set=new Set(),cl=(v,m)=>Math.max(0,Math.min(m-1,v));
   const X0=Math.floor(cl(x0-1,M.SX)/CS),X1=Math.floor(cl(x1+1,M.SX)/CS),Y0=Math.floor(cl(y0-1,M.SY)/CS),Y1=Math.floor(cl(y1+1,M.SY)/CS),Z0=Math.floor(cl(z0-1,M.SZ)/CS),Z1=Math.floor(cl(z1+1,M.SZ)/CS);
@@ -1404,9 +1412,9 @@ function applyOps(ops,record=true){
 const IDX=(x,y,z)=>(y*M.SZ+z)*M.SX+x;
 const SKIP=65535;
 function readBox(r,mask){const sx=r[3]-r[0]+1,sy=r[4]-r[1]+1,sz=r[5]-r[2]+1,d=new Uint16Array(sx*sy*sz);let n=0;for(let y=r[1];y<=r[4];y++)for(let z=r[2];z<=r[5];z++)for(let x=r[0];x<=r[3];x++,n++)d[n]=mask&&!mask[n]?SKIP:M.vol[IDX(x,y,z)];return {sx,sy,sz,d}}
-function selCopy(){const r=selRange();if(!r||!SEL.b)return;SEL.clip=readBox(r,SEL.mask);clipPreview();let c=0;for(const v of SEL.clip.d)if(v&&v!==SKIP)c++;toast('Kopiert: '+fmt(c)+' Blöcke. Mit „Einfügen“ an eine Stelle tippen.');selUI()}
-function selDelete(){const r=selRange();if(!r||!SEL.b)return;const ops=[];selEach(r,(x,y,z)=>ops.push({i:IDX(x,y,z),b:0}));const n=applyOps(ops);toast(fmt(n)+' Blöcke gelöscht')}
-async function selFill(){const r=selRange();if(!r||!SEL.b)return;if(!EDIT.cur){openPicker();return}const ops=[];selEach(r,(x,y,z)=>ops.push({i:IDX(x,y,z),b:EDIT.cur}));const n=applyOps(ops);toast(fmt(n)+' Blöcke gefüllt')}
+function selCopy(){const r=selRange();if(!r||!SFULL()||needOk())return;SEL.clip=readBox(r,SEL.mask);clipPreview();let c=0;for(const v of SEL.clip.d)if(v&&v!==SKIP)c++;toast('Kopiert: '+fmt(c)+' Blöcke. Mit „Einfügen“ an eine Stelle tippen.');selUI()}
+function selDelete(){const r=selRange();if(!r||!SFULL()||needOk())return;const ops=[];selEach(r,(x,y,z)=>ops.push({i:IDX(x,y,z),b:0}));const n=applyOps(ops);toast(fmt(n)+' Blöcke gelöscht')}
+async function selFill(){const r=selRange();if(!r||!SFULL()||needOk())return;if(!EDIT.cur){openPicker();return}const ops=[];selEach(r,(x,y,z)=>ops.push({i:IDX(x,y,z),b:EDIT.cur}));const n=applyOps(ops);toast(fmt(n)+' Blöcke gefüllt')}
 function selNudge(dx,dy,dz){
   if(EDIT.tool==='paste'&&SEL.pt){SEL.pt=[SEL.pt[0]+dx*SEL.step,SEL.pt[1]+dy*SEL.step,SEL.pt[2]+dz*SEL.step];ghostDraw();return}
   if(SEL.mode==='size')return selResize(dx,dy,dz);
@@ -1414,12 +1422,12 @@ function selNudge(dx,dy,dz){
 }
 function selResize(dx,dy,dz){
   if(SEL.anchor&&SEL.shape!=='free'){SEL.size=SEL.size.map((v,i)=>Math.max(1,Math.min(128,v+[dx,dy,dz][i]*SEL.step)));shapeSave();shapeApply();shapeUI();return}
-  const r=selRange();if(!r||!SEL.b)return;
+  const r=selRange();if(!r||!SFULL())return;SEL.ok=false;
   const e=[Math.max(r[0],Math.min(M.SX-1,r[3]+dx*SEL.step)),Math.max(r[1],Math.min(M.SY-1,r[4]+dy*SEL.step)),Math.max(r[2],Math.min(M.SZ-1,r[5]+dz*SEL.step))];
   SEL.a=[r[0],r[1],r[2]];SEL.b=e;SEL.mask=null;selDraw();
 }
 function selMove(dx,dy,dz){
-  const r=selRange();if(!r||!SEL.b)return;dx*=SEL.step;dy*=SEL.step;dz*=SEL.step;
+  const r=selRange();if(!r||!SFULL()||needOk())return;dx*=SEL.step;dy*=SEL.step;dz*=SEL.step;
   const n=[r[0]+dx,r[1]+dy,r[2]+dz,r[3]+dx,r[4]+dy,r[5]+dz];
   if(n[0]<0||n[1]<0||n[2]<0||n[3]>=M.SX||n[4]>=M.SY||n[5]>=M.SZ){toast('Weiter geht es nicht: Rand des Schematics');return}
   const src=readBox(r,SEL.mask),m=new Map();
@@ -1432,7 +1440,7 @@ function selMove(dx,dy,dz){
 function pasteAt(t){
   const c=SEL.clip;if(!c)return;const ops=[];let k=0;
   for(let y=0;y<c.sy;y++)for(let z=0;z<c.sz;z++)for(let x=0;x<c.sx;x++){const v=c.d[k++];const X=t[0]+x,Y=t[1]+y,Z=t[2]+z;if(!v||v===SKIP||X<0||Y<0||Z<0||X>=M.SX||Y>=M.SY||Z>=M.SZ)continue;ops.push({i:IDX(X,Y,Z),b:v})}
-  const n=applyOps(ops);SEL.a=[t[0],t[1],t[2]];SEL.b=[Math.min(M.SX-1,t[0]+c.sx-1),Math.min(M.SY-1,t[1]+c.sy-1),Math.min(M.SZ-1,t[2]+c.sz-1)];SEL.anchor=null;
+  const n=applyOps(ops);SEL.a=[t[0],t[1],t[2]];SEL.b=[Math.min(M.SX-1,t[0]+c.sx-1),Math.min(M.SY-1,t[1]+c.sy-1),Math.min(M.SZ-1,t[2]+c.sz-1)];SEL.anchor=null;SEL.ok=true;
   {let has=false;const ex=SEL.b[0]-SEL.a[0]+1,ey=SEL.b[1]-SEL.a[1]+1,ez=SEL.b[2]-SEL.a[2]+1,mk=new Uint8Array(ex*ey*ez);let q=0;for(let y=0;y<ey;y++)for(let z=0;z<ez;z++)for(let x=0;x<ex;x++,q++){const v=c.d[(y*c.sz+z)*c.sx+x];if(v===SKIP)has=true;else mk[q]=1}SEL.mask=has?mk:null}
   selDraw();
   toast(fmt(n)+' Blöcke eingefügt. Mit den Pfeilen kannst du sie noch verschieben.');
@@ -1519,7 +1527,7 @@ renderer.domElement.addEventListener('pointerup',e=>{
   const ndc=FP.on&&locked()?new THREE.Vector2(0,0):new THREE.Vector2(e.clientX/innerWidth*2-1,-(e.clientY/innerHeight)*2+1);
   const rc=new THREE.Raycaster();rc.setFromCamera(ndc,camera);
   const o=rc.ray.origin.clone().sub(group.position),d=rc.ray.direction;
-  if(EDIT.on){if(!(FP.on&&locked()))editAt(o,d,EDIT.tool);return}
+  if(EDIT.on){if(!(FP.on&&locked()))editAt(o,d,EDIT.tool,e.pointerType==='mouse'?e.button:undefined);return}
   const hit=dda(o,d);
   if(FP.on){if(hit)fpTeleport(hit);return}
   if(sel){scene.remove(sel);sel=null}
