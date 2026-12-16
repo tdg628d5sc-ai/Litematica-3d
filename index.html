@@ -1493,10 +1493,23 @@ function selMove(dx,dy,dz){
   const r=selRange();needOk.mv=1;const blocked=!r||!SFULL()||needOk();needOk.mv=0;if(blocked)return;dx*=(SEL.tmp||SEL.step);dy*=(SEL.tmp||SEL.step);dz*=(SEL.tmp||SEL.step);
   const n=[r[0]+dx,r[1]+dy,r[2]+dz,r[3]+dx,r[4]+dy,r[5]+dz];
   if(n[0]<0||n[1]<0||n[2]<0||n[3]>=M.SX||n[4]>=M.SY||n[5]>=M.SZ){toast('Weiter geht es nicht: Rand des Schematics');return}
-  if(!SEL.mv){SEL.mv={clip:readBox(r,SEL.mask),from:[r[0],r[1],r[2]],a0:SEL.a.slice(),b0:SEL.b.slice(),anc0:SEL.anchor&&SEL.anchor.slice()};toast('Vorschau: Mit Enter oder „Verschieben bestätigen“ übernehmen, Esc bricht ab.')}
+  if(!SEL.mv){mvStart(r);toast('Vorschau: Mit Enter oder „Verschieben bestätigen“ übernehmen, Esc bricht ab.')}
   if(SEL.anchor)SEL.anchor=[SEL.anchor[0]+dx,SEL.anchor[1]+dy,SEL.anchor[2]+dz];
   SEL.a=[n[0],n[1],n[2]];SEL.b=[n[3],n[4],n[5]];
-  const t=[n[0],n[1],n[2]],f=SEL.mv.from;if(t[0]===f[0]&&t[1]===f[1]&&t[2]===f[2]){mvCancel(true);return}
+  const t=[n[0],n[1],n[2]],f=SEL.mv.from;if(!SEL.mv.rot&&t[0]===f[0]&&t[1]===f[1]&&t[2]===f[2]){mvCancel(true);return}
+  mvDraw();selDraw();
+}
+function mvStart(r){const c=readBox(r,SEL.mask);SEL.mv={clip:c,orig:c,rot:0,from:[r[0],r[1],r[2]],a0:SEL.a.slice(),b0:SEL.b.slice(),anc0:SEL.anchor&&SEL.anchor.slice(),mask0:SEL.mask}}
+async function selRotate(n){
+  // rotate the selection around its own vertical axis in 90° steps (preview until confirmed)
+  n=((n%4)+4)%4;if(!n)return;const r=selRange();needOk.mv=1;const blocked=!r||!SFULL()||needOk();needOk.mv=0;if(blocked)return;
+  const first=!SEL.mv;if(first)mvStart(r);
+  let c=SEL.mv.clip;for(let i=0;i<n;i++)c=await xformClip(c,ROT.y);
+  const cx=r[0]+(r[3]-r[0]+1)/2,cz=r[2]+(r[5]-r[2]+1)/2,lo=[Math.round(cx-c.sx/2),r[1],Math.round(cz-c.sz/2)];
+  if(lo[0]<0||lo[2]<0||lo[0]+c.sx>M.SX||lo[2]+c.sz>M.SZ){if(first)SEL.mv=null;toast('So gedreht passt es nicht mehr ins Schematic');selDraw();return}
+  SEL.mv.clip=c;SEL.mv.rot=(SEL.mv.rot+n)%4;SEL.a=lo;SEL.b=[lo[0]+c.sx-1,r[4],lo[2]+c.sz-1];SEL.anchor=null;
+  let has=false;const mk=new Uint8Array(c.d.length);for(let i=0;i<c.d.length;i++){if(c.d[i]===SKIP)has=true;else mk[i]=1}SEL.mask=has?mk:null;
+  if(first)toast('Vorschau: Mit Enter oder „Bestätigen“ übernehmen, Esc bricht ab.');
   mvDraw();selDraw();
 }
 function mvDraw(){
@@ -1505,12 +1518,13 @@ function mvDraw(){
   SEL.mvG=voxGhost(SEL.mv.clip,[r[0],r[1],r[2]],0xf59e0b);scene.add(SEL.mvG);req();
 }
 function mvCommit(){
-  const mv=SEL.mv;if(!mv)return;const r=selRange(),c=mv.clip,m=new Map();let k=0;
-  for(let y=0;y<c.sy;y++)for(let z=0;z<c.sz;z++)for(let x=0;x<c.sx;x++){if(c.d[k++]!==SKIP)m.set(IDX(mv.from[0]+x,mv.from[1]+y,mv.from[2]+z),0)}
-  k=0;for(let y=0;y<c.sy;y++)for(let z=0;z<c.sz;z++)for(let x=0;x<c.sx;x++){const v=c.d[k++];if(v!==SKIP)m.set(IDX(r[0]+x,r[1]+y,r[2]+z),v)}
-  SEL.mv=null;mvDraw();applyOps([...m].map(([i,b])=>({i,b})));selDraw();toast('Verschoben');
+  const mv=SEL.mv;if(!mv)return;const r=selRange(),c=mv.clip,o=mv.orig,m=new Map();let k=0;
+  for(let y=0;y<o.sy;y++)for(let z=0;z<o.sz;z++)for(let x=0;x<o.sx;x++){if(o.d[k++]!==SKIP)m.set(IDX(mv.from[0]+x,mv.from[1]+y,mv.from[2]+z),0)}
+  const soft=c.d.includes(SKIP);// object copies: their inner air clears objects in the way, but not ground or plants
+  k=0;for(let y=0;y<c.sy;y++)for(let z=0;z<c.sz;z++)for(let x=0;x<c.sx;x++){const v=c.d[k++];if(v===SKIP)continue;const i=IDX(r[0]+x,r[1]+y,r[2]+z);if(!v&&soft&&!m.has(i)&&objClass(M.vol[i])<3)continue;m.set(i,v)}
+  const rot=mv.rot;SEL.mv=null;mvDraw();applyOps([...m].map(([i,b])=>({i,b})));selDraw();toast(rot?'Gedreht und übernommen':'Verschoben');
 }
-function mvCancel(quiet){const mv=SEL.mv;if(!mv)return;SEL.a=mv.a0;SEL.b=mv.b0;SEL.anchor=mv.anc0;SEL.mv=null;mvDraw();selDraw();if(!quiet)toast('Verschieben abgebrochen')}
+function mvCancel(quiet){const mv=SEL.mv;if(!mv)return;SEL.a=mv.a0;SEL.b=mv.b0;SEL.anchor=mv.anc0;SEL.mask=mv.mask0;SEL.mv=null;mvDraw();selDraw();if(!quiet)toast('Verschieben abgebrochen')}
 function voxGhost(c,t,col){
   const g=new THREE.Group(),{sx,sy,sz}=c;
   const sh=[],has=(x,y,z)=>{if(x<0||y<0||z<0||x>=sx||y>=sy||z>=sz)return false;const v=c.d[(y*sz+z)*sx+x];return v&&v!==SKIP};
@@ -1521,8 +1535,8 @@ function voxGhost(c,t,col){
   g.position.set(t[0]+sx/2+group.position.x,t[1]+sy/2,t[2]+sz/2+group.position.z);return g;
 }
 function pasteAt(t){
-  const c=SEL.clip;if(!c)return;const ops=[];let k=0;
-  for(let y=0;y<c.sy;y++)for(let z=0;z<c.sz;z++)for(let x=0;x<c.sx;x++){const v=c.d[k++];const X=t[0]+x,Y=t[1]+y,Z=t[2]+z;if(v===SKIP||X<0||Y<0||Z<0||X>=M.SX||Y>=M.SY||Z>=M.SZ)continue;ops.push({i:IDX(X,Y,Z),b:v})}
+  const c=SEL.clip;if(!c)return;const soft=c.d.includes(SKIP);const ops=[];let k=0;
+  for(let y=0;y<c.sy;y++)for(let z=0;z<c.sz;z++)for(let x=0;x<c.sx;x++){const v=c.d[k++];const X=t[0]+x,Y=t[1]+y,Z=t[2]+z;if(v===SKIP||!v&&soft&&objClass(M.vol[IDX(Math.min(X,M.SX-1),Math.min(Y,M.SY-1),Math.min(Z,M.SZ-1))])<3||X<0||Y<0||Z<0||X>=M.SX||Y>=M.SY||Z>=M.SZ)continue;ops.push({i:IDX(X,Y,Z),b:v})}
   const n=applyOps(ops);SEL.a=[t[0],t[1],t[2]];SEL.b=[Math.min(M.SX-1,t[0]+c.sx-1),Math.min(M.SY-1,t[1]+c.sy-1),Math.min(M.SZ-1,t[2]+c.sz-1)];SEL.anchor=null;SEL.ok=true;
   {let has=false;const ex=SEL.b[0]-SEL.a[0]+1,ey=SEL.b[1]-SEL.a[1]+1,ez=SEL.b[2]-SEL.a[2]+1,mk=new Uint8Array(ex*ey*ez);let q=0;for(let y=0;y<ey;y++)for(let z=0;z<ez;z++)for(let x=0;x<ex;x++,q++){const v=c.d[(y*c.sz+z)*c.sx+x];if(v===SKIP)has=true;else mk[q]=1}SEL.mask=has?mk:null}
   selDraw();
@@ -1569,15 +1583,16 @@ function xformProps(name,pr,R){
   if(pr.shape&&/rail/.test(n)){const tk=pr.shape.split('_');if(tk[0]==='ascending'){const d=md(tk[1]);if(d&&DIRV[d][1]===0)o.shape='ascending_'+d}else if(tk.length===2){const a=md(tk[0]),b=md(tk[1]);if(a&&b&&!DIRV[a][1]&&!DIRV[b][1]){const ord=['north','south','east','west'];let p=[a,b].sort((u,v)=>ord.indexOf(u)-ord.indexOf(v));if((p[0]==='north'&&p[1]==='south')||(p[0]==='east'&&p[1]==='west'))o.shape=p.join('_');else o.shape=p.join('_')}}}
   return o;
 }
-async function clipXform(R){
-  const c=SEL.clip;if(!c)return;const {sx,sy,sz,d}=c;
+async function clipXform(R){if(!SEL.clip)return;SEL.clip=await xformClip(SEL.clip,R);clipPreview();if(SEL.pt)ghostDraw()}
+async function xformClip(c,R){
+  const {sx,sy,sz,d}=c;
   const corners=[[0,0,0],[sx-1,sy-1,sz-1]].map(v=>mulR(R,v)),mn=[0,1,2].map(i=>Math.min(corners[0][i],corners[1][i]));
   const nd=mulR(R,[sx,sy,sz]).map(Math.abs),[nx,ny,nz]=nd,out=new Uint16Array(nx*ny*nz).fill(0);
   const cache=new Map();let k=0;
   for(let y=0;y<sy;y++)for(let z=0;z<sz;z++)for(let x=0;x<sx;x++){let v=d[k++];
     if(v&&v!==SKIP){let nv=cache.get(v);if(nv===undefined){const P=M.pal[v];const pr=P.props||{};nv=Object.keys(pr).length?await addState(P.id,xformProps(P.id,pr,R)):v;cache.set(v,nv)}v=nv}
     const p=mulR(R,[x,y,z]);out[((p[1]-mn[1])*nz+(p[2]-mn[2]))*nx+(p[0]-mn[0])]=v}
-  SEL.clip={sx:nx,sy:ny,sz:nz,d:out};clipPreview();if(SEL.pt)ghostDraw();
+  return {sx:nx,sy:ny,sz:nz,d:out};
 }
 const ROT={y:[[0,0,-1],[0,1,0],[1,0,0]],x:[[1,0,0],[0,0,-1],[0,1,0]],z:[[0,-1,0],[1,0,0],[0,0,1]]};
 const MIR={x:[[-1,0,0],[0,1,0],[0,0,1]],y:[[1,0,0],[0,-1,0],[0,0,1]],z:[[1,0,0],[0,1,0],[0,0,-1]]};
@@ -1596,9 +1611,9 @@ function gizBuild(){
     const sh=mk(new THREE.CylinderGeometry(.05,.05,1.1,10),col,a);sh.position.y=.75;sub.add(sh);
     const hd=mk(new THREE.ConeGeometry(.16,.4,16),col,a);hd.position.y=1.45;sub.add(hd);
     const hit=mk(new THREE.CylinderGeometry(.22,.22,1.6,8),col,a,false);hit.position.y=.95;sub.add(hit);g.add(sub)}
-  const ring=mk(new THREE.TorusGeometry(.55,.045,8,48),0xfacc15,'xz');ring.rotation.x=Math.PI/2;g.add(ring);
-  const rh=mk(new THREE.TorusGeometry(.55,.16,6,32),0xfacc15,'xz',false);rh.rotation.x=Math.PI/2;g.add(rh);
-  const dot=mk(new THREE.SphereGeometry(.12,12,8),0xffffff,'xz');g.add(dot);
+  const ring=mk(new THREE.TorusGeometry(.55,.045,8,48),0xfacc15,'rot');ring.rotation.x=Math.PI/2;g.add(ring);
+  const rh=mk(new THREE.TorusGeometry(.55,.16,6,32),0xfacc15,'rot',false);rh.rotation.x=Math.PI/2;g.add(rh);
+  const dot=mk(new THREE.SphereGeometry(.17,12,8),0xffffff,'xz');const dh=mk(new THREE.SphereGeometry(.3,8,6),0xffffff,'xz',false);g.add(dh);g.add(dot);
   return g;
 }
 function gizUpdate(){
@@ -1613,6 +1628,7 @@ function gizRay(e){const rc=new THREE.Raycaster();rc.setFromCamera(new THREE.Vec
 function gizPick(e){if(!GIZ.g||FP.on&&locked())return null;gizScale();GIZ.g.updateMatrixWorld(true);const h=gizRay(e).intersectObject(GIZ.g,true);return h.length?h[0].object.userData.axis:null}
 function gizParam(e,axis){
   const ray=gizRay(e).ray,C=GIZ.g.position.clone().sub(new THREE.Vector3(GIZ.off?GIZ.off[0]:0,GIZ.off?GIZ.off[1]:0,GIZ.off?GIZ.off[2]:0));
+  if(axis==='rot'){if(Math.abs(ray.direction.y)<1e-4)return null;const t=(C.y-ray.origin.y)/ray.direction.y;if(t<=0)return null;const p=ray.origin.clone().addScaledVector(ray.direction,t);return [Math.atan2(p.z-C.z,p.x-C.x)]}
   if(axis==='xz'){if(Math.abs(ray.direction.y)<1e-4)return null;const t=(C.y-ray.origin.y)/ray.direction.y;if(t<=0)return null;const p=ray.origin.clone().addScaledVector(ray.direction,t);return [p.x,p.z]}
   const A=new THREE.Vector3(axis==='x'?1:0,axis==='y'?1:0,axis==='z'?1:0),w=C.clone().sub(ray.origin),b=A.dot(ray.direction),den=1-b*b;
   if(den<1e-4)return null;return [(b*w.dot(ray.direction)-w.dot(A))/den];
@@ -1627,6 +1643,9 @@ addEventListener('pointerdown',e=>{
 addEventListener('pointermove',e=>{
   if(!GIZ.drag){if(GIZ.g&&e.pointerType==='mouse'&&!e.buttons){const a=gizPick(e);if(a!==GIZ.hover){gizHighlight(a);renderer.domElement.style.cursor=a?'grab':''}}return}
   const D=GIZ.drag;if(e.pointerId!==D.id)return;e.stopPropagation();const p=gizParam(e,D.axis);if(!p)return;
+  if(D.axis==='rot'){let a=p[0]-D.p0[0];while(a>Math.PI)a-=2*Math.PI;while(a<-Math.PI)a+=2*Math.PI;D.acc=(D.acc||0)+a;D.p0=p;
+    const q=Math.round(D.acc/(Math.PI/2));D.q=q;const ry=-q*Math.PI/2;if(D.box)D.box.rotation.y=ry;if(D.mv)D.mv.rotation.y=ry;GIZ.g.rotation.y=ry;
+    $('sInfo').textContent='Drehen: '+(((q%4)+4)%4*90)+'°';req();return}
   let d=[0,0,0];if(D.axis==='xz'){d[0]=Math.round(p[0]-D.p0[0]);d[2]=Math.round(p[1]-D.p0[1])}else d['xyz'.indexOf(D.axis)]=Math.round(p[0]-D.p0[0]);
   const lim=[M.SX,M.SY,M.SZ];for(let i=0;i<3;i++){d[i]=Math.max(-D.t.lo[i],Math.min(lim[i]-D.t.size[i]-D.t.lo[i],d[i]))}
   D.d=d;GIZ.g.position.set(D.base.x+d[0],D.base.y+d[1],D.base.z+d[2]);if(D.box)D.box.position.set(D.box0.x+d[0],D.box0.y+d[1],D.box0.z+d[2]);if(D.mv)D.mv.position.set(D.mv0.x+d[0],D.mv0.y+d[1],D.mv0.z+d[2]);
@@ -1634,6 +1653,10 @@ addEventListener('pointermove',e=>{
 },true);
 function gizEnd(e){
   const D=GIZ.drag;if(!D||e.pointerId!==D.id)return;e.stopPropagation();GIZ.drag=null;controls.enabled=true;gizHighlight(null);
+  if(D.axis==='rot'){GIZ.g.rotation.y=0;if(D.box)D.box.rotation.y=0;if(D.mv)D.mv.rotation.y=0;const q=D.q||0;
+    if(!(((q%4)+4)%4)){selUI();gizUpdate();return}
+    if(D.t.kind==='ghost'){(async()=>{for(let i=0;i<((q%4)+4)%4;i++)await clipXform(ROT.y)})();return}
+    selRotate(q);return}
   const [dx,dy,dz]=D.d;if(!dx&&!dy&&!dz){selUI();gizUpdate();return}
   if(D.t.kind==='ghost'){SEL.pt=[SEL.pt[0]+dx,SEL.pt[1]+dy,SEL.pt[2]+dz];ghostDraw();return}
   if(D.box)D.box.position.copy(D.box0);SEL.tmp=1;try{selMove(dx,dy,dz)}finally{SEL.tmp=0}
@@ -1723,7 +1746,7 @@ const hideHint=()=>$('hint').classList.add('gone');setTimeout(hideHint,9000);ren
 
 /* demo */
 loop();
-window.__viewer={buildLitematic,EDIT,SEL,GIZ,clipXform,ROT,MIR,xformProps,selCopy,selDelete,selMove,pasteAt,editAt,undo,FP,fpEnter,fpExit,fpStep,openBuffer,loadPackFile,retexture,get M(){return M},render:()=>renderer.render(scene,camera),camera,controls};
+window.__viewer={buildLitematic,EDIT,SEL,GIZ,selRotate,clipXform,ROT,MIR,xformProps,selCopy,selDelete,selMove,pasteAt,editAt,undo,FP,fpEnter,fpExit,fpStep,openBuffer,loadPackFile,retexture,get M(){return M},render:()=>renderer.render(scene,camera),camera,controls};
 /* home screen + recent files (kept on this device) */
 const short=n=>n.replace(/\.litematic$/i,'');
 function showHome(on){document.body.classList.toggle('home',on);$('home').hidden=!on;if(on){if(FP.on)fpExit();panel(null);renderRecent()}req()}
