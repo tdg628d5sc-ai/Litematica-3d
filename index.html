@@ -1951,8 +1951,8 @@ for(const b of document.querySelectorAll('#mixShape button'))b.onclick=()=>{MIX.
 
 /* Gelände: raise / lower / smooth the landscape with a round soft brush */
 const TERR={shape:localStorage.getItem('litv-tshape')||'round',mode:localStorage.getItem('litv-tmode')||'up',size:+(localStorage.getItem('litv-tsize')||15),str:+(localStorage.getItem('litv-tstr')||4),pe:null};
-function terrPal(){if(TERR.pe===M.pal)return;TERR.pe=M.pal;const n=M.pal.length,T=new Uint8Array(n),L=new Uint8Array(n);
-  M.pal.forEach((P,i)=>{const k=P.name.replace(/^minecraft:/,'');if(P.air)return;if(RX_TERRAIN.test(k)&&!/^(water|lava|bubble_column|bedrock)$/.test(k))T[i]=1;else if(RX_LOOSE.test(k))L[i]=1});TERR.T=T;TERR.L=L}
+function terrPal(){if(TERR.pe===M.pal)return;TERR.pe=M.pal;const n=M.pal.length,T=new Uint8Array(n),L=new Uint8Array(n),TN=new Uint8Array(n);
+  M.pal.forEach((P,i)=>{const k=P.name.replace(/^minecraft:/,'');if(P.air)return;if(RX_LOOSE.test(k))L[i]=1;else if(!/^(water|lava|bubble_column|bedrock)$/.test(k)){T[i]=1;if(RX_TERRAIN.test(k))TN[i]=1}});TERR.T=T;TERR.L=L;TERR.TN=TN}
 function terrTop(x,z,y0){// surface near y0: terrain height (>=0), or -2-h for a water surface, or -1
   const T=TERR.T,vol=M.vol;let y1=Math.min(M.SY-1,y0+12);while(y1<M.SY-1&&vol[IDX(x,y1,z)]&&!M.pal[vol[IDX(x,y1,z)]].air)y1++;for(let y=y1;y>=Math.max(0,y0-40);y--){const v=vol[IDX(x,y,z)];if(T[v])return y;if(v&&/water|lava/.test(M.pal[v].name))return -2-y}return -1}
 let terrStone=0,terrStoneM=null;
@@ -1991,7 +1991,7 @@ function terrAt(hit){
     const sub=/grass_block|podzol|mycelium|moss_block|snow_block/.test(M.pal[top].name)?under:top,deep=/sand/.test(M.pal[sub].name)?sub:stone;
     const run=[];for(let j=1;j<=r;j++)run.push(M2[IDX(x,h+j,z)]);
     const nt=h+k,want=new Map();
-    if(k>0)for(let y=h;y<nt;y++)want.set(y,nt-y<=3?(T[sub]?sub:top):deep);
+    if(k>0)for(let y=h;y<nt;y++)want.set(y,!TERR.TN[top]?(T[under]?under:top):nt-y<=3?(T[sub]?sub:top):deep);
     else for(let y=nt+1;y<=h+r;y++)want.set(y,0);
     want.set(nt,top);run.forEach((v,j)=>want.set(nt+1+j,v));
     for(const [y,v] of want){if(y<0||y>=M.SY)continue;const i=IDX(x,y,z);if(M2[i]!==v)opPush(o,i,v)}}
