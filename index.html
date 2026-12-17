@@ -17,7 +17,9 @@
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 Inter,system-ui,-apple-system,sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 Inter,system-ui,-apple-system,sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;overscroll-behavior:none}
+button,.btn,label,input,select{touch-action:manipulation}
+input[type=text],input[type=search],input[type=number]{-webkit-user-select:text;user-select:text}
 #view{position:fixed;inset:0;touch-action:none}
 canvas{display:block}
 .glass{background:var(--glass);-webkit-backdrop-filter:blur(18px) saturate(1.4);backdrop-filter:blur(18px) saturate(1.4);border:1px solid var(--line);box-shadow:0 10px 30px rgba(0,0,0,.25)}
@@ -198,6 +200,8 @@ body.selt #selbar{bottom:calc(env(safe-area-inset-bottom) + 14px)}
 #sBack{width:36px;height:36px}
 #sCur{max-width:180px;padding:0 10px 0 5px;gap:6px}#sCur .sw{width:26px;height:26px;border-radius:6px;flex:none;background:rgba(255,255,255,.1)}#sCurN{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #selbar .axb{width:56px;height:34px;padding:0 5px;display:flex;align-items:center;justify-content:space-between;font-size:14px;font-weight:700;border-radius:10px;user-select:none;-webkit-user-select:none;touch-action:none}
+#sConf{position:absolute;right:0;bottom:calc(100% + 10px);display:flex;gap:8px}#sConf button{box-shadow:0 8px 24px rgba(0,0,0,.35);min-height:46px}#sConf button:not(.pri){background:var(--glass);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+#sInfo{flex:none;width:17em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #selbar .axb i{font-style:normal;font-weight:400;opacity:.55;font-size:15px}
 #axX{color:#f87171}#axY{color:#4ade80}#axZ{color:#60a5fa}
 #selbar .axb.mm i:first-child,#selbar .axb.pp i:last-child{opacity:1}
@@ -349,7 +353,8 @@ body.fly #spd{display:flex}
   <span id="shsize"><label>B<input id="shW" type="number" min="1" max="128" inputmode="numeric"></label><label>H<input id="shH" type="number" min="1" max="128" inputmode="numeric"></label><label>T<input id="shD" type="number" min="1" max="128" inputmode="numeric"></label>
   <label class="chk"><input id="shHollow" type="checkbox">hohl</label></span></div>
   <span id="sInfo"></span>
-  <button id="sOk" class="pri" hidden title="Auswahl bestätigen (Enter)"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Bestätigen</button>
+  <span id="sConf"><button id="sCancel" hidden title="Abbrechen (Esc)">Abbrechen</button>
+  <button id="sOk" class="pri" hidden title="Auswahl bestätigen (Enter)"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Bestätigen</button></span>
   <button id="sCopy" title="Kopieren (Strg+C)"><svg viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5.5A1.5 1.5 0 0 0 14.5 4h-9A1.5 1.5 0 0 0 4 5.5v9A1.5 1.5 0 0 0 5.5 16H8"/></svg>Kopieren</button>
   <button id="sPaste" title="Einfügen (Strg+V), dann Stelle antippen"><svg viewBox="0 0 24 24"><rect x="6" y="5" width="12" height="16" rx="2"/><path d="M9 5V3.5h6V5"/></svg>Einfügen</button>
   <button id="sDel" title="Löschen (Entf)"><svg viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>Löschen</button>
@@ -1393,7 +1398,7 @@ for(const bt of document.querySelectorAll('.axb')){
   for(const ev of ['pointerup','pointerleave','pointercancel'])bt.addEventListener(ev,()=>{stop();bt.classList.remove('pp','mm')});
 }
 $('sBack').onclick=()=>{if(EDIT.tool==='paste')pasteCancel();selClear();setTool('none')};$('sCur').onclick=openPicker;$('sUndo').onclick=undo;$('sRedo').onclick=redo;
-$('sOk').onclick=()=>SEL.mv?mvCommit():selConfirm();
+$('sOk').onclick=()=>SEL.mv?mvCommit():selConfirm();$('sCancel').onclick=()=>{if(SEL.mv)mvCancel();else if(EDIT.tool==='paste')pasteCancel()};
 $('sMode').onclick=()=>{SEL.mode=SEL.mode==='move'?'size':'move';selUI()};
 for(const b of document.querySelectorAll('#shapes button'))b.onclick=()=>{SEL.shape=b.dataset.s;shapeSave();if(SEL.shape==='free'||SEL.shape==='obj'){SEL.anchor=null;SEL.mask=null;selDraw()}else if(SEL.anchor)shapeApply();else selUI()};
 for(const [id,ix] of [['shW',0],['shH',1],['shD',2]]){const el=$(id);el.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter')el.blur()});el.addEventListener('change',()=>{let v=Math.round(+el.value)||1;v=Math.max(1,Math.min(128,v));SEL.size[ix]=v;shapeSave();shapeApply();shapeUI()})}
@@ -1514,7 +1519,7 @@ function selUI(){selPos();
   if(r){const sx=r[3]-r[0]+1,sy=r[4]-r[1]+1,sz=r[5]-r[2]+1;$('sInfo').textContent=SFULL()?(SEL.ok?'':'Noch nicht bestätigt · ')+(SEL.anchor||SEL.shape==='obj'&&SEL.mask?SHAPE_N[SEL.shape]+' ':'')+sx+' × '+sy+' × '+sz+' · '+fmt(SEL.mask?maskN(SEL.mask):sx*sy*sz)+' Felder':(SEL.a?'Ecke 1 gesetzt, jetzt Ecke 2 ':'Ecke 2 gesetzt, jetzt Ecke 1 ')+(document.body.classList.contains('desk')?'(Ecke 1 = Linksklick, Ecke 2 = Rechtsklick)':'antippen')}
   else $('sInfo').textContent=SEL.clip?'Zwischenablage: '+SEL.clip.sx+' × '+SEL.clip.sy+' × '+SEL.clip.sz:SEL.shape==='obj'?'Klicke ein Objekt an, z. B. ein Haus, einen Baum oder ein Feld':SEL.shape==='free'?(document.body.classList.contains('desk')?'Linksklick = Ecke 1, Rechtsklick = Ecke 2':'Zwei Ecken antippen'):'Tippe auf eine Fläche, um die Form dort aufzustellen';
   const full=!!(r&&SFULL()&&SEL.ok);for(const id of ['sCopy','sDel','sFill'])$(id).disabled=!full;for(const id of ['axX','axY','axZ'])$(id).disabled=!(SFULL()&&(SEL.ok||SEL.mode==='size'));
-  $('sOk').hidden=!(SFULL()&&!SEL.ok||SEL.mv);$('sOk').lastChild.textContent=SEL.mv?(SEL.mv.rot?'Änderung bestätigen':'Verschieben bestätigen'):'Bestätigen';if(SEL.mv)for(const id of ['sCopy','sDel','sFill'])$(id).disabled=true;
+  $('sCancel').hidden=!(SEL.mv||EDIT.tool==='paste');$('sOk').hidden=!(SFULL()&&!SEL.ok||SEL.mv);$('sOk').lastChild.textContent=SEL.mv?(SEL.mv.rot?'Änderung bestätigen':'Verschieben bestätigen'):'Bestätigen';if(SEL.mv)for(const id of ['sCopy','sDel','sFill'])$(id).disabled=true;
   $('sPaste').disabled=!SEL.clip;const pm=EDIT.tool==='paste';$('sPaste').classList.toggle('on',pm);$('cPaste').classList.toggle('on',pm);
   const pl=pm?(SEL.pt?'Hier einfügen':'Stelle antippen …'):'Einfügen';$('cPaste').querySelector('span').textContent=pl;$('sPaste').lastChild.textContent=pl;
   document.body.classList.toggle('hasclip',!!(EDIT.on&&SEL.clip));
