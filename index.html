@@ -293,6 +293,7 @@ body.fly #spd{display:flex}
   <button class="t" id="bReset" title="Ansicht zurücksetzen (R)"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v4.5h4.5"/></svg>Ansicht</button>
   <button class="t" id="bFP" title="Ego-Sicht (E)"><svg viewBox="0 0 24 24"><circle cx="12" cy="7.5" r="3.5"/><path d="M5 20.5c0-4 3.1-6.5 7-6.5s7 2.5 7 6.5"/></svg>Ego-Sicht</button>
   <button class="t" id="bLay" title="Ebenen (L)"><span class="dot" id="layDot"></span><svg viewBox="0 0 24 24"><path d="M12 3l9 4.8-9 4.8-9-4.8z"/><path d="M3 12.2l9 4.8 9-4.8M3 16.4l9 4.8 9-4.8"/></svg>Ebenen</button>
+  <button class="t" id="bExport" title="Als .litematic-Datei exportieren (Strg+Umschalt+S)"><svg viewBox="0 0 24 24"><path d="M12 15V3.5M7.5 8L12 3.5 16.5 8"/><path d="M5 13v6.5h14V13"/></svg>Exportieren</button>
   <button class="t" id="bEdit" title="Bearbeiten (X)"><svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg>Bearbeiten</button>
   <hr>
   <button class="t" id="bTex" title="Texturen (T)"><svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="2"/><path d="M3.5 12h17M12 3.5v17M7.7 7.7h.1M16.3 16.3h.1"/></svg>Texturen</button>
@@ -331,7 +332,7 @@ body.fly #spd{display:flex}
   <button id="eCur" class="bonly" title="Block wählen (P)"><span class="sw" id="eCurSw"></span><span id="eCurN">Block wählen</span></button>
   <button class="ib" id="eUndo" aria-label="Rückgängig" title="Rückgängig (Strg+Z)"><svg viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button>
   <button class="ib" id="eRedo" aria-label="Wiederholen" title="Wiederholen (Strg+Y)"><svg viewBox="0 0 24 24"><path d="M15 14l5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/></svg></button>
-  <button class="pri btn monly" id="eSave" title="Speichern (Strg+S)"><svg viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 19.5h14"/></svg>Speichern</button>
+  <button class="pri btn monly" id="eSave" title="In der App speichern (Strg+S). Die .litematic-Datei erstellst du links mit „Exportieren“."><svg viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 19.5h14"/></svg>Speichern</button>
   <button class="ib monly" id="eDone" aria-label="Bearbeiten beenden"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
 </div>
 <div id="tshape" class="glass" aria-label="Hügelform"><div class="chd"><b>Form beim Anheben/Absenken</b></div><div id="tshapeGrid"></div></div><div id="rcol"><div id="mixc" class="glass" aria-label="Blockmischung"><div class="chd"><b>Blockmischung</b><span id="mixSum"></span></div><div id="mixList"></div><button id="mixAdd" class="pk">+ Block hinzufügen</button><button id="mixPick" class="pk" title="Tippe danach auf einen Block in der Welt">+ Aus der Welt (Pipette)</button></div><div id="selc" class="glass" aria-label="Auswahl-Vorschau"><div class="chd"><b>Auswahl</b></div><canvas id="selcv" width="440" height="300"></canvas><div id="seli"></div></div>
@@ -1027,7 +1028,7 @@ const fmt=n=>n.toLocaleString('de-DE');
 const pretty=n=>n.replace(/_/g,' ').replace(/\b\w/g,c=>c.toUpperCase());
 
 async function openBuffer(buf,fname){
-  try{
+  curRecent=null;try{
     prog('Entpacke '+fname+' …',.05);await new Promise(r=>setTimeout(r,20));
     const raw=await gunzip(buf);
     prog('Lese Blöcke …',.15);await new Promise(r=>setTimeout(r,20));
@@ -1370,18 +1371,25 @@ async function buildLitematic(){
   else{if(!window.pako)await new Promise((ok,err)=>{const s=document.createElement('script');s.src='lib/pako.min.js';s.onload=ok;s.onerror=err;document.head.appendChild(s)});gz=pako.gzip(raw)}
   return gz;
 }
+let curRecent=null;
+async function storeRecent(name,gz){let r=await getRecent();r=r.filter(x=>x.name!==name);r.unshift({name,size:gz.length,date:Date.now(),data:new Blob([gz])});await idbSet('recent',r.slice(0,8))}
+async function saveInApp(){if(SEL.mv){toast('Bestätige zuerst das Verschieben/Drehen mit Enter.');return}
+  if(!M)return;prog('Speichere …',.3);
+  try{const gz=await buildLitematic();const name=curRecent||((M.title||'schematic').replace(/[\\/:*?"<>|]+/g,'_')+'.litematic');curRecent=name;
+    await storeRecent(name,gz);prog(null);M.dirty=false;titleUI();toast('Gespeichert. Die Datei findest du unter „Zuletzt geöffnet“. Die .litematic erstellst du links mit „Exportieren“.')}
+  catch(e){console.error(e);prog('Fehler beim Speichern: '+(e.message||e),0);setTimeout(()=>prog(null),4000)}}
 async function saveFile(){if(SEL.mv){toast('Bestätige zuerst das Verschieben/Drehen mit Enter.');return}
   if(!M)return;
   prog('Speichere …',.3);
   try{
     const gz=await buildLitematic();
-    const name=(M.title||'schematic').replace(/[\\/:*?"<>|]+/g,'_')+(M.dirty?'-bearbeitet':'')+'.litematic';
+    const name=(M.title||'schematic').replace(/[\\/:*?"<>|]+/g,'_')+'.litematic';
     const file=new File([gz],name,{type:'application/octet-stream'});
     prog(null);
     if(window.self!==window.top)toast('Im Claude-Fenster sind Downloads gesperrt. Speichern geht in der installierten App.');
     if(!DESK.matches&&navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:name})}catch(e){}}
     else{const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000)}
-    try{let r=await getRecent();r=r.filter(x=>x.name!==name);r.unshift({name,size:gz.length,date:Date.now(),data:new Blob([gz])});await idbSet('recent',r.slice(0,8))}catch(e){}
+    try{await storeRecent(curRecent||name,gz);curRecent=curRecent||name}catch(e){}
     M.dirty=false;titleUI();
   }catch(e){console.error(e);prog('Fehler beim Speichern: '+(e.message||e),0);setTimeout(()=>prog(null),4000)}
 }
@@ -1407,13 +1415,13 @@ for(const [id,ix] of [['shW',0],['shH',1],['shD',2]]){const el=$(id);el.addEvent
 $('shHollow').onchange=()=>{SEL.hollow=$('shHollow').checked;shapeSave();shapeApply()};
 {const el=$('sStep');el.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter')el.blur()});el.addEventListener('change',()=>{SEL.step=Math.max(1,Math.min(128,Math.round(+el.value)||1));selUI()})}
 $('tBuild').onclick=()=>setTool('place');$('eBack').onclick=()=>setTool('none');$('tBreak').onclick=()=>setTool('break');$('tPlace').onclick=()=>setTool('place');$('tPick').onclick=()=>setTool('pick');$('tPickP').onclick=()=>{if(EDIT.tool==='pick'){setTool('paint');return}setTool('pick');toast('Tippe auf einen Block, um ihn zum Malen zu übernehmen.')};$('tPaint').onclick=()=>{setTool('paint');if(!EDIT.cur)openPicker()};$('tTerr').onclick=()=>setTool('terrain');$('tMix').onclick=()=>{setTool('mix');if(!MIX.items.length)mixOpenAdd()};
-$('eCur').onclick=openPicker;$('eUndo').onclick=undo;$('eRedo').onclick=redo;$('eSave').onclick=saveFile;$('eDone').onclick=()=>setEdit(false);
+$('eCur').onclick=openPicker;$('eUndo').onclick=undo;$('eRedo').onclick=redo;$('eSave').onclick=saveInApp;$('bExport').onclick=saveFile;$('eDone').onclick=()=>setEdit(false);
 $('pClose').onclick=()=>$('pick').hidden=true;$('pq').addEventListener('input',renderPicker);$('pq').addEventListener('keydown',e=>e.stopPropagation());
 $('pick').addEventListener('pointerdown',e=>{if(e.target.id==='pick')$('pick').hidden=true});
 addEventListener('keydown',e=>{if(!M||e.target.tagName==='INPUT')return;
   if((e.ctrlKey||e.metaKey)&&e.code==='KeyZ'&&EDIT.on){e.preventDefault();e.shiftKey?redo():undo();return}
   if((e.ctrlKey||e.metaKey)&&e.code==='KeyY'&&EDIT.on){e.preventDefault();redo();return}
-  if((e.ctrlKey||e.metaKey)&&e.code==='KeyS'){e.preventDefault();saveFile();return}
+  if((e.ctrlKey||e.metaKey)&&e.code==='KeyS'){e.preventDefault();e.shiftKey?saveFile():saveInApp();return}
   if((e.ctrlKey||e.metaKey)&&e.code==='KeyC'&&EDIT.on&&SEL.a){e.preventDefault();selCopy();return}
   if((e.ctrlKey||e.metaKey)&&e.code==='KeyV'&&EDIT.on){e.preventDefault();pasteKey();return}
   if(e.ctrlKey||e.metaKey||e.altKey)return;
@@ -2158,7 +2166,7 @@ async function getRecent(){try{return (await idbGet('recent'))||[]}catch(e){retu
 async function openFile(f){
   const buf=await f.arrayBuffer();
   const ok=await openBuffer(buf,short(f.name));
-  if(ok){try{let r=await getRecent();r=r.filter(x=>x.name!==f.name);r.unshift({name:f.name,size:f.size,date:Date.now(),data:new Blob([buf])});await idbSet('recent',r.slice(0,8))}catch(e){console.warn(e)}}
+  if(ok){curRecent=f.name;try{let r=await getRecent();r=r.filter(x=>x.name!==f.name);r.unshift({name:f.name,size:f.size,date:Date.now(),data:new Blob([buf])});await idbSet('recent',r.slice(0,8))}catch(e){console.warn(e)}}
 }
 
 /* new schematic from a preset */
@@ -2180,7 +2188,7 @@ async function newModel(pid,SX,SY,SZ,name){
     for(let k=0;k<h&&y<SY;k++,y++)vol.fill(g,y*SX*SZ,(y+1)*SX*SZ)}
   const L={vol,pal,SX,SY,SZ,meta:{Name:name},regions:1,dv:4903,rname:name,origin:[0,0,0],raw:{},keyMap:key};
   prog('Erstelle …',.2);await new Promise(r=>setTimeout(r,20));
-  setModel(L,name);M.dirty=true;titleUI();await applyAtlas();await rebuild(true);newShow(false);showHome(false);
+  setModel(L,name);curRecent=null;M.dirty=true;titleUI();await applyAtlas();await rebuild(true);newShow(false);showHome(false);
   toast('„'+name+'“ erstellt. Mit X (oder dem Stift) kannst du bauen, mit „Speichern“ als .litematic sichern.');
 }
 $('nGo').onclick=()=>{const cl=(v,a,b)=>Math.max(a,Math.min(b,Math.round(+v)||a));const W=cl($('nW').value,1,512),H=cl($('nH').value,1,384),D=cl($('nD').value,1,512);
@@ -2194,7 +2202,7 @@ async function renderRecent(){
     b.innerHTML='<span class="ic"><svg viewBox="0 0 24 24"><path d="M12 2.5l8.5 4.8v9.4L12 21.5l-8.5-4.8V7.3z"/><path d="M3.5 7.3L12 12l8.5-4.7M12 12v9.5"/></svg></span><span><b></b><small></small></span><button class="del" aria-label="Aus Liste entfernen"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>';
     b.querySelector('b').textContent=short(x.name);b.querySelector('small').textContent=ago(x.date)+' · '+Math.max(1,Math.round(x.size/1024))+' KB';
     b.onclick=async ev=>{if(ev.target.closest('.del')){const rr=(await getRecent()).filter(y=>y.name!==x.name);await idbSet('recent',rr);renderRecent();return}
-      const ok=await openBuffer(await x.data.arrayBuffer(),short(x.name));if(ok){const rr=(await getRecent()).filter(y=>y.name!==x.name);rr.unshift({...x,date:Date.now()});idbSet('recent',rr)}};
+      const ok=await openBuffer(await x.data.arrayBuffer(),short(x.name));if(ok){curRecent=x.name;const rr=(await getRecent()).filter(y=>y.name!==x.name);rr.unshift({...x,date:Date.now()});idbSet('recent',rr)}};
     b.onkeydown=ev=>{if(ev.key==='Enter')b.click()};
     return b}));
 }
