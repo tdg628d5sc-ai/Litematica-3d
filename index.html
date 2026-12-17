@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<style>@font-face{font-family:'Pixelify Sans';font-weight:500;font-display:swap;src:url(fonts/pixelify-sans-latin-500-normal.woff2) format('woff2')}@font-face{font-family:'Pixelify Sans';font-weight:700;font-display:swap;src:url(fonts/pixelify-sans-latin-700-normal.woff2) format('woff2')}@font-face{font-family:'Inter';font-weight:400;font-display:swap;src:url(fonts/inter-latin-400-normal.woff2) format('woff2')}@font-face{font-family:'Inter';font-weight:500;font-display:swap;src:url(fonts/inter-latin-500-normal.woff2) format('woff2')}@font-face{font-family:'Inter';font-weight:600;font-display:swap;src:url(fonts/inter-latin-600-normal.woff2) format('woff2')}</style>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -254,7 +255,6 @@ body.fly #spd{display:flex}
 @media(max-width:900px){#fpHelp{display:none}}
 @media(prefers-reduced-motion:reduce){#side,#hint,button{transition:none}}
 </style>
-<style>@font-face{font-family:'Pixelify Sans';font-weight:500;font-display:swap;src:url(fonts/pixelify-sans-latin-500-normal.woff2) format('woff2')}@font-face{font-family:'Pixelify Sans';font-weight:700;font-display:swap;src:url(fonts/pixelify-sans-latin-700-normal.woff2) format('woff2')}@font-face{font-family:'Inter';font-weight:400;font-display:swap;src:url(fonts/inter-latin-400-normal.woff2) format('woff2')}@font-face{font-family:'Inter';font-weight:500;font-display:swap;src:url(fonts/inter-latin-500-normal.woff2) format('woff2')}@font-face{font-family:'Inter';font-weight:600;font-display:swap;src:url(fonts/inter-latin-600-normal.woff2) format('woff2')}</style>
 </head>
 <body class="home">
 <div id="view"></div>
@@ -1301,7 +1301,7 @@ function editAt(o,d,tool,btn){
   if(FP.on&&!FP.spec){const p=FP.pos;if(x+1>p.x-.3&&x<p.x+.3&&z+1>p.z-.3&&z<p.z+.3&&y+1>p.y&&y<p.y+1.8&&M.pal[EDIT.cur].solid)return}
   setBlock(x,y,z,EDIT.cur);flash(x,y,z);
 }
-function setTool(t){if(t==='pick'&&EDIT.tool!=='pick')EDIT.prevTool=EDIT.tool;EDIT.tool=t;document.body.classList.toggle('bldt',['break','place','pick','paint'].includes(t));document.body.classList.toggle('paintt',t==='paint'||t==='pick'&&EDIT.prevTool==='paint');paintCtl(t==='paint');if(t!=='paste'&&SEL.pt!==undefined&&(SEL.pt||SEL.ghost)){SEL.pt=null;ghostDraw()}for(const [id,v] of [['tBreak','break'],['tPlace','place'],['tPaint','paint'],['tPick','pick'],['tSel','select']])$(id).classList.toggle('on',v===t||(v==='select'&&t==='paste'));if(t!=='select'&&t!=='paste'&&SEL.a&&!SEL.b)selClear();selUI();gizUpdate()}
+function setTool(t){if(t==='pick'&&EDIT.tool!=='pick')EDIT.prevTool=EDIT.tool;EDIT.tool=t;document.body.classList.toggle('bldt',['break','place','pick','paint'].includes(t));document.body.classList.toggle('paintt',t==='paint'||t==='pick'&&EDIT.prevTool==='paint');paintCtl(t==='paint'||t==='pick');if(t!=='paste'&&SEL.pt!==undefined&&(SEL.pt||SEL.ghost)){SEL.pt=null;ghostDraw()}for(const [id,v] of [['tBreak','break'],['tPlace','place'],['tPaint','paint'],['tPick','pick'],['tSel','select']])$(id).classList.toggle('on',v===t||(v==='select'&&t==='paste'));if(t!=='select'&&t!=='paste'&&SEL.a&&!SEL.b)selClear();selUI();gizUpdate()}
 function editUI(){
   if(!M)return;const P=M.pal[EDIT.cur];
   $('eCurSw').style.cssText=EDIT.cur?'background:url('+swatch(P.name)+') center/cover;image-rendering:pixelated':'';
@@ -1919,12 +1919,14 @@ renderer.domElement.addEventListener('pointerdown',e=>{
 renderer.domElement.addEventListener('pointermove',e=>{if(PAINT.st&&e.pointerId===PAINT.st.id){const evs=e.getCoalescedEvents?e.getCoalescedEvents():[e];for(const ev of evs.length?evs:[e])paintAt(ev)}});
 for(const ev of ['pointerup','pointercancel'])renderer.domElement.addEventListener(ev,e=>{if(PAINT.st&&e.pointerId===PAINT.st.id)paintEnd()});
 /* tap to inspect: voxel DDA */
-let down=null;
-renderer.domElement.addEventListener('pointerdown',e=>{down={x:e.clientX,y:e.clientY,t:performance.now(),id:e.pointerId,multi:down&&down.id!==e.pointerId}});
+let down=null;const PTRS=new Set();
+renderer.domElement.addEventListener('pointerdown',e=>{PTRS.add(e.pointerId);if(down&&PTRS.size>1&&down.id!==e.pointerId){down.multi=true;return}down={x:e.clientX,y:e.clientY,t:performance.now(),id:e.pointerId,multi:false}});
+for(const ev of ['pointercancel','lostpointercapture'])renderer.domElement.addEventListener(ev,e=>{if(ev==='pointercancel'){PTRS.delete(e.pointerId);if(down&&down.id===e.pointerId)down=null}});
+addEventListener('pointerup',e=>PTRS.delete(e.pointerId),true);addEventListener('pointercancel',e=>PTRS.delete(e.pointerId),true);
 renderer.domElement.addEventListener('pointerup',e=>{
   if(justLocked){justLocked=false;down=null;return}
   if(!down||down.multi||!M)return;const dd=Math.hypot(e.clientX-down.x,e.clientY-down.y),dt=performance.now()-down.t;down=null;
-  if(dd>8||dt>400)return;
+  const picking=EDIT.on&&EDIT.tool==='pick';if(picking?dd>24:(dd>8||dt>400))return;
   const ndc=FP.on&&locked()?new THREE.Vector2(0,0):new THREE.Vector2(e.clientX/innerWidth*2-1,-(e.clientY/innerHeight)*2+1);
   const rc=new THREE.Raycaster();rc.setFromCamera(ndc,camera);
   const o=rc.ray.origin.clone().sub(group.position),d=rc.ray.direction;
