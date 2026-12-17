@@ -1960,7 +1960,7 @@ async function terrStoneId(){if(terrStoneM!==M){terrStoneM=M;terrStone=await add
 function terrAt(hit){
   if(!M)return;terrPal();if(terrStoneM!==M){terrStoneId().then(()=>{if(PAINT.st)terrAt(hit)});return}
   const st=PAINT.st;if(!st)return;if(!st.acc)st.acc=new Map();
-  const V=M.vol,R=TERR.size/2,ri=Math.ceil(R),cx=hit[0],cz=hit[2],mode=TERR.mode,rate=TERR.str*0.06,T=TERR.T,air=v=>!v||M.pal[v].air;
+  const V=M.vol,R=TERR.size/2,ri=Math.ceil(R),cx=hit[0],cz=hit[2],mode=TERR.mode,rate=TERR.str*0.15,T=TERR.T,air=v=>!v||M.pal[v].air;
   const W=2*ri+3,HM=new Int32Array(W*W).fill(-1),at=(x,z)=>{const a=x-cx+ri+1,b=z-cz+ri+1;return a<0||b<0||a>=W||b>=W?-1:HM[b*W+a]};
   for(let dz=-ri-1;dz<=ri+1;dz++)for(let dx=-ri-1;dx<=ri+1;dx++){const x=cx+dx,z=cz+dz;if(x<0||z<0||x>=M.SX||z>=M.SZ)continue;HM[(dz+ri+1)*W+dx+ri+1]=terrTop(x,z,hit[1])}
   const ht=v=>v>=0?v:v<=-2?-2-v:-1;// height incl. water surfaces, for the slope rule
@@ -1976,7 +1976,7 @@ function terrAt(hit){
     // slope rule: at most 2 blocks higher/lower than the lowest/highest neighbour -> rounded hills, no towers or shafts
     const N=[ht(at(x+1,z)),ht(at(x-1,z)),ht(at(x,z+1)),ht(at(x,z-1))].filter(v=>v>=0);
     const SL=mode==='smooth'?2:TSHAPES[TERR.shape].sl;if(N.length){if(k>0)k=Math.min(k,Math.min(...N)+SL-h);else k=Math.max(k,Math.max(...N)-SL-h)}
-    if(k>0)k=Math.min(k,Math.max(3,SL));else k=Math.max(k,-Math.max(3,SL),-h);
+    if(k>0)k=Math.min(k,Math.max(6,SL));else k=Math.max(k,-Math.max(6,SL),-h);
     // what stands on the ground (flowers, bushes, small things up to 6 high) moves with it
     let r=0;while(h+1+r<M.SY&&!air(V[IDX(x,h+1+r,z)])&&r<7)r++;
     if(r>6)k=0;
