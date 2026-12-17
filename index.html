@@ -1507,17 +1507,21 @@ const RX_TERRAIN=/^(grass_block|dirt|coarse_dirt|rooted_dirt|podzol|mycelium|dir
 const RX_LOOSE=/^(short_grass|grass|tall_grass|fern|large_fern|dandelion|poppy|blue_orchid|allium|azure_bluet|\w+_tulip|oxeye_daisy|cornflower|lily_of_the_valley|wither_rose|sunflower|lilac|rose_bush|peony|dead_bush|brown_mushroom|red_mushroom|snow|lily_pad|seagrass|tall_seagrass|kelp|kelp_plant|sweet_berry_bush|moss_carpet|pink_petals|sugar_cane|cactus|bamboo|vine|glow_lichen|hanging_roots|small_dripleaf|big_dripleaf|big_dripleaf_stem|spore_blossom|azalea|flowering_azalea|torchflower|pitcher_plant)$/;
 const RX_FIELD=/^(farmland|wheat|carrots|potatoes|beetroots|melon_stem|pumpkin_stem|attached_melon_stem|attached_pumpkin_stem|nether_wart|torchflower_crop|pitcher_crop)$/;
 function objClass(v){if(!v)return 0;let C=M.ocache;if(!C||C.length<M.pal.length){const nc=new Int8Array(M.pal.length+32).fill(-1);if(C)nc.set(C.subarray(0,Math.min(C.length,nc.length)));C=M.ocache=nc}
-  let r=C[v];if(r>=0)return r;const P=M.pal[v];if(!P||P.air)r=0;else{const n=P.id.replace('minecraft:','');r=RX_FIELD.test(n)?4:RX_TERRAIN.test(n)?1:RX_LOOSE.test(n)?2:3}C[v]=r;return r}
+  let r=C[v];if(r>=0)return r;const P=M.pal[v];if(!P||P.air)r=0;else{const n=P.id.replace('minecraft:','');r=RX_FIELD.test(n)?4:RX_TERRAIN.test(n)||/_ore$|^(infested_\w+|magma_block|dripstone_block|pointed_dripstone)$/.test(n)?1:RX_LOOSE.test(n)?2:/_leaves$|^(brown|red)_mushroom_block$|^mushroom_stem$/.test(n)?5:3}C[v]=r;return r}
 function objSelect(hit){
   const v0=M.vol[IDX(hit[0],hit[1],hit[2])],c0=objClass(v0);if(!c0)return;
   const LIM=400000,SX=M.SX,SY=M.SY,SZ=M.SZ,vol=M.vol,seen=new Uint8Array(SX*SY*SZ);let list=[],n26=true,ok;
-  if(c0===3)ok=v=>objClass(v)===3;                       // building, tree, rock, statue …
+  const logRx=/_(log|wood|stem|hyphae)$/,isLog=v=>v&&logRx.test(M.pal[v].id);
+  if(c0===5||c0===3&&isLog(v0)&&[[0,1,0],[1,0,0],[-1,0,0],[0,0,1],[0,0,-1]].some(([dx,dy,dz])=>{const X=hit[0]+dx,Y=hit[1]+dy,Z=hit[2]+dz;return X>=0&&Y>=0&&Z>=0&&X<M.SX&&Y<M.SY&&Z<M.SZ&&objClass(M.vol[IDX(X,Y,Z)])===5}))ok=v=>objClass(v)===5||isLog(v);// a tree: leaves + trunk
+  else if(c0===3)ok=v=>objClass(v)===3;                  // building, rock, statue … (not the trees next to it)
   else if(c0===4)ok=v=>objClass(v)===4;                  // a field: farmland + crops
   else if(c0===2)ok=v=>objClass(v)===2;                  // a patch of flowers / grass
   else{const nm=M.pal[v0].id;ok=v=>v&&M.pal[v].id===nm;n26=false} // terrain: same block, face-connected
-  const NB=[];for(let dy=-1;dy<=1;dy++)for(let dz=-1;dz<=1;dz++)for(let dx=-1;dx<=1;dx++){if(!dx&&!dy&&!dz)continue;if(!n26&&Math.abs(dx)+Math.abs(dy)+Math.abs(dz)>1)continue;NB.push(dx,dy,dz)}
+  const NB=[];for(let dy=-1;dy<=1;dy++)for(let dz=-1;dz<=1;dz++)for(let dx=-1;dx<=1;dx++){if(!dx&&!dy&&!dz)continue;const md=Math.abs(dx)+Math.abs(dy)+Math.abs(dz);if(md>(n26?2:1))continue;NB.push(dx,dy,dz)}
   const i0=IDX(hit[0],hit[1],hit[2]),st=[i0];seen[i0]=1;
+  const flat=(x,y,z)=>y>0&&objClass(vol[(y-1)*SZ*SX+z*SX+x])===1&&(y+1>=SY||objClass(vol[((y+1)*SZ+z)*SX+x])!==c0);// a single layer lying on the ground (path, fence, slab)
   while(st.length&&list.length<LIM){const i=st.pop();list.push(i);const x=i%SX,t=(i-x)/SX,z=t%SZ,y=(t-z)/SZ;
+    if(i!==i0&&c0===3&&flat(x,y,z))continue;// include it, but don't spread along the ground to other things
     for(let q=0;q<NB.length;q+=3){const X=x+NB[q],Y=y+NB[q+1],Z=z+NB[q+2];if(X<0||Y<0||Z<0||X>=SX||Y>=SY||Z>=SZ)continue;const j=(Y*SZ+Z)*SX+X;if(seen[j])continue;if(ok(vol[j])){seen[j]=1;st.push(j)}}}
   if(c0===3||c0===4){// take along small plants, snow and carpets resting on the object
     const L=list.length;for(let q=0;q<L;q++){const i=list[q],x=i%SX,t=(i-x)/SX,z=t%SZ,y=(t-z)/SZ;
