@@ -214,7 +214,7 @@ body.selt #selbar{bottom:calc(env(safe-area-inset-bottom) + 14px)}
 body.edit.hassel.lay #bottom{bottom:calc(env(safe-area-inset-bottom) + 210px)}
 body.fp #selbar{bottom:auto;top:calc(env(safe-area-inset-top) + 140px)}
 #pick{position:fixed;inset:0;z-index:8;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.35);padding:16px}
-#pick[hidden]{display:none}
+#pick[hidden]{display:none}#dlg{position:fixed;inset:0;z-index:9;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.4);padding:16px}#dlg[hidden]{display:none}#dlgbox{width:min(440px,100%);border-radius:var(--r);padding:18px;display:flex;flex-direction:column;gap:10px;background:rgba(16,22,30,.96)}#dlgbox b{font-size:17px}#dlgbox p{margin:0;color:var(--soft);font-size:14px;line-height:1.4}.dlgb{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;margin-top:6px}.dlgb .btn{min-height:44px;padding:0 14px}
 #pbox{width:min(720px,100%);max-height:min(640px,calc(100vh - 32px));border-radius:var(--r);padding:16px;display:flex;flex-direction:column;background:rgba(16,22,30,.95)}
 .phd{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
 .phd h3{margin:0;font:700 22px/1 "Pixelify Sans",sans-serif}
@@ -368,6 +368,7 @@ body.fly #spd{display:flex}
     <label class="stp" title="Schrittweite in Blöcken (Shift beim Klicken = 10)">Schritt<input id="sStep" type="number" min="1" max="128" value="1" inputmode="numeric"></label></span>
   <button class="ib" id="sClr" aria-label="Auswahl aufheben" title="Auswahl aufheben (Esc)"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
 </div>
+<div id="dlg" hidden><div class="glass" id="dlgbox"><b>Änderungen speichern?</b><p>Du hast seit dem letzten Speichern etwas geändert. Ohne Speichern gehen die Änderungen verloren.</p><div class="dlgb"><button id="dSave" class="pri btn">Speichern</button><button id="dDrop" class="btn">Verwerfen</button><button id="dCancel" class="btn">Weiter bearbeiten</button></div></div></div>
 <div id="pick" hidden><div class="glass" id="pbox">
   <div class="phd"><h3>Block wählen</h3><button class="ib" id="pClose" aria-label="Schließen"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
   <input id="pq" type="search" placeholder="Block suchen …" autocomplete="off">
@@ -1028,7 +1029,7 @@ const fmt=n=>n.toLocaleString('de-DE');
 const pretty=n=>n.replace(/_/g,' ').replace(/\b\w/g,c=>c.toUpperCase());
 
 async function openBuffer(buf,fname){
-  curRecent=null;try{
+  curRecent=null;savedBuf=buf.slice(0);savedName=fname;try{
     prog('Entpacke '+fname+' …',.05);await new Promise(r=>setTimeout(r,20));
     const raw=await gunzip(buf);
     prog('Lese Blöcke …',.15);await new Promise(r=>setTimeout(r,20));
@@ -1371,12 +1372,18 @@ async function buildLitematic(){
   else{if(!window.pako)await new Promise((ok,err)=>{const s=document.createElement('script');s.src='lib/pako.min.js';s.onload=ok;s.onerror=err;document.head.appendChild(s)});gz=pako.gzip(raw)}
   return gz;
 }
-let curRecent=null;
+let curRecent=null,savedBuf=null,savedName='';
+function leaveEdit(){if(!M||!M.dirty||!savedBuf){setEdit(false);return}if(SEL.mv)mvCancel();$('dlg').hidden=false}
+async function discardChanges(){const cp=camera.position.clone(),ct=controls.target.clone(),cr=curRecent,buf=savedBuf;setEdit(false);
+  const ok=await openBuffer(buf.slice(0),savedName);if(ok){curRecent=cr;camera.position.copy(cp);controls.target.copy(ct);controls.update();req();toast('Änderungen verworfen.')}}
+$('dCancel').onclick=()=>{$('dlg').hidden=true};
+$('dDrop').onclick=()=>{$('dlg').hidden=true;discardChanges()};
+$('dSave').onclick=async()=>{$('dlg').hidden=true;await saveInApp();if(!M.dirty)setEdit(false)};
 async function storeRecent(name,gz){let r=await getRecent();r=r.filter(x=>x.name!==name);r.unshift({name,size:gz.length,date:Date.now(),data:new Blob([gz])});await idbSet('recent',r.slice(0,8))}
 async function saveInApp(){if(SEL.mv){toast('Bestätige zuerst das Verschieben/Drehen mit Enter.');return}
   if(!M)return;prog('Speichere …',.3);
   try{const gz=await buildLitematic();const name=curRecent||((M.title||'schematic').replace(/[\\/:*?"<>|]+/g,'_')+'.litematic');curRecent=name;
-    await storeRecent(name,gz);prog(null);M.dirty=false;titleUI();toast('Gespeichert. Die Datei findest du unter „Zuletzt geöffnet“. Die .litematic erstellst du links mit „Exportieren“.')}
+    await storeRecent(name,gz);savedBuf=gz.slice().buffer;prog(null);M.dirty=false;titleUI();toast('Gespeichert. Die Datei findest du unter „Zuletzt geöffnet“. Die .litematic erstellst du links mit „Exportieren“.')}
   catch(e){console.error(e);prog('Fehler beim Speichern: '+(e.message||e),0);setTimeout(()=>prog(null),4000)}}
 async function saveFile(){if(SEL.mv){toast('Bestätige zuerst das Verschieben/Drehen mit Enter.');return}
   if(!M)return;
@@ -1390,10 +1397,10 @@ async function saveFile(){if(SEL.mv){toast('Bestätige zuerst das Verschieben/Dr
     if(!DESK.matches&&navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:name})}catch(e){}}
     else{const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000)}
     try{await storeRecent(curRecent||name,gz);curRecent=curRecent||name}catch(e){}
-    M.dirty=false;titleUI();
+    savedBuf=gz.slice().buffer;M.dirty=false;titleUI();
   }catch(e){console.error(e);prog('Fehler beim Speichern: '+(e.message||e),0);setTimeout(()=>prog(null),4000)}
 }
-$('bEdit').onclick=()=>setEdit(!EDIT.on);
+$('bEdit').onclick=()=>EDIT.on?leaveEdit():setEdit(true);
 $('tSel').onclick=()=>setTool('select');$('sCopy').onclick=selCopy;$('sDel').onclick=selDelete;$('sFill').onclick=selFill;$('sClr').onclick=()=>SEL.mv?mvCancel():selClear();
 for(const b of document.querySelectorAll('#clipc [data-r]'))b.onclick=()=>clipXform(ROT[b.dataset.r]);for(const b of document.querySelectorAll('#clipc [data-m]'))b.onclick=()=>clipXform(MIR[b.dataset.m]);
 $('sPaste').onclick=pasteKey;$('cPaste').onclick=pasteKey;$('cClr').onclick=()=>{SEL.clip=null;pasteCancel();selUI()};
@@ -1415,7 +1422,7 @@ for(const [id,ix] of [['shW',0],['shH',1],['shD',2]]){const el=$(id);el.addEvent
 $('shHollow').onchange=()=>{SEL.hollow=$('shHollow').checked;shapeSave();shapeApply()};
 {const el=$('sStep');el.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter')el.blur()});el.addEventListener('change',()=>{SEL.step=Math.max(1,Math.min(128,Math.round(+el.value)||1));selUI()})}
 $('tBuild').onclick=()=>setTool('place');$('eBack').onclick=()=>setTool('none');$('tBreak').onclick=()=>setTool('break');$('tPlace').onclick=()=>setTool('place');$('tPick').onclick=()=>setTool('pick');$('tPickP').onclick=()=>{if(EDIT.tool==='pick'){setTool('paint');return}setTool('pick');toast('Tippe auf einen Block, um ihn zum Malen zu übernehmen.')};$('tPaint').onclick=()=>{setTool('paint');if(!EDIT.cur)openPicker()};$('tTerr').onclick=()=>setTool('terrain');$('tMix').onclick=()=>{setTool('mix');if(!MIX.items.length)mixOpenAdd()};
-$('eCur').onclick=openPicker;$('eUndo').onclick=undo;$('eRedo').onclick=redo;$('eSave').onclick=saveInApp;$('bExport').onclick=saveFile;$('eDone').onclick=()=>setEdit(false);
+$('eCur').onclick=openPicker;$('eUndo').onclick=undo;$('eRedo').onclick=redo;$('eSave').onclick=saveInApp;$('bExport').onclick=saveFile;$('eDone').onclick=leaveEdit;
 $('pClose').onclick=()=>$('pick').hidden=true;$('pq').addEventListener('input',renderPicker);$('pq').addEventListener('keydown',e=>e.stopPropagation());
 $('pick').addEventListener('pointerdown',e=>{if(e.target.id==='pick')$('pick').hidden=true});
 addEventListener('keydown',e=>{if(!M||e.target.tagName==='INPUT')return;
@@ -1425,7 +1432,7 @@ addEventListener('keydown',e=>{if(!M||e.target.tagName==='INPUT')return;
   if((e.ctrlKey||e.metaKey)&&e.code==='KeyC'&&EDIT.on&&SEL.a){e.preventDefault();selCopy();return}
   if((e.ctrlKey||e.metaKey)&&e.code==='KeyV'&&EDIT.on){e.preventDefault();pasteKey();return}
   if(e.ctrlKey||e.metaKey||e.altKey)return;
-  if(e.code==='KeyX'&&!FP.on){setEdit(!EDIT.on);return}
+  if(e.code==='KeyX'&&!FP.on){EDIT.on?leaveEdit():setEdit(true);return}
   if(!EDIT.on)return;
   if(e.code==='Digit4')setTool('select');
   if(EDIT.tool==='paste'&&e.code==='Escape'){pasteCancel();return}
@@ -2188,8 +2195,8 @@ async function newModel(pid,SX,SY,SZ,name){
     for(let k=0;k<h&&y<SY;k++,y++)vol.fill(g,y*SX*SZ,(y+1)*SX*SZ)}
   const L={vol,pal,SX,SY,SZ,meta:{Name:name},regions:1,dv:4903,rname:name,origin:[0,0,0],raw:{},keyMap:key};
   prog('Erstelle …',.2);await new Promise(r=>setTimeout(r,20));
-  setModel(L,name);curRecent=null;M.dirty=true;titleUI();await applyAtlas();await rebuild(true);newShow(false);showHome(false);
-  toast('„'+name+'“ erstellt. Mit X (oder dem Stift) kannst du bauen, mit „Speichern“ als .litematic sichern.');
+  setModel(L,name);curRecent=null;M.dirty=true;titleUI();await applyAtlas();await rebuild(true);try{savedBuf=(await buildLitematic()).slice().buffer;savedName=name}catch(e){savedBuf=null}newShow(false);showHome(false);
+  toast('„'+name+'“ erstellt. Mit X (oder dem Stift) kannst du bauen, mit „Speichern“ in der App sichern und links mit „Exportieren“ als .litematic.');
 }
 $('nGo').onclick=()=>{const cl=(v,a,b)=>Math.max(a,Math.min(b,Math.round(+v)||a));const W=cl($('nW').value,1,512),H=cl($('nH').value,1,384),D=cl($('nD').value,1,512);
   if(W*H*D>60e6){toast('Das ist zu groß. Bitte kleinere Maße wählen.');return}
