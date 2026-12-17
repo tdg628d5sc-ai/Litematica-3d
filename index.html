@@ -3,7 +3,6 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
-<style>@font-face{font-family:'Pixelify Sans';font-weight:500;font-display:swap;src:url(fonts/pixelify-sans-latin-500-normal.woff2) format('woff2')}@font-face{font-family:'Pixelify Sans';font-weight:700;font-display:swap;src:url(fonts/pixelify-sans-latin-700-normal.woff2) format('woff2')}@font-face{font-family:'Inter';font-weight:400;font-display:swap;src:url(fonts/inter-latin-400-normal.woff2) format('woff2')}@font-face{font-family:'Inter';font-weight:500;font-display:swap;src:url(fonts/inter-latin-500-normal.woff2) format('woff2')}@font-face{font-family:'Inter';font-weight:600;font-display:swap;src:url(fonts/inter-latin-600-normal.woff2) format('woff2')}</style>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -255,6 +254,7 @@ body.fly #spd{display:flex}
 @media(max-width:900px){#fpHelp{display:none}}
 @media(prefers-reduced-motion:reduce){#side,#hint,button{transition:none}}
 </style>
+<style>@font-face{font-family:'Pixelify Sans';font-weight:500;font-display:swap;src:url(fonts/pixelify-sans-latin-500-normal.woff2) format('woff2')}@font-face{font-family:'Pixelify Sans';font-weight:700;font-display:swap;src:url(fonts/pixelify-sans-latin-700-normal.woff2) format('woff2')}@font-face{font-family:'Inter';font-weight:400;font-display:swap;src:url(fonts/inter-latin-400-normal.woff2) format('woff2')}@font-face{font-family:'Inter';font-weight:500;font-display:swap;src:url(fonts/inter-latin-500-normal.woff2) format('woff2')}@font-face{font-family:'Inter';font-weight:600;font-display:swap;src:url(fonts/inter-latin-600-normal.woff2) format('woff2')}</style>
 </head>
 <body class="home">
 <div id="view"></div>
@@ -1508,11 +1508,45 @@ const RX_LOOSE=/^(short_grass|grass|tall_grass|fern|large_fern|dandelion|poppy|b
 const RX_FIELD=/^(farmland|wheat|carrots|potatoes|beetroots|melon_stem|pumpkin_stem|attached_melon_stem|attached_pumpkin_stem|nether_wart|torchflower_crop|pitcher_crop)$/;
 function objClass(v){if(!v)return 0;let C=M.ocache;if(!C||C.length<M.pal.length){const nc=new Int8Array(M.pal.length+32).fill(-1);if(C)nc.set(C.subarray(0,Math.min(C.length,nc.length)));C=M.ocache=nc}
   let r=C[v];if(r>=0)return r;const P=M.pal[v];if(!P||P.air)r=0;else{const n=P.id.replace('minecraft:','');r=RX_FIELD.test(n)?4:RX_TERRAIN.test(n)||/_ore$|^(infested_\w+|magma_block|dripstone_block|pointed_dripstone)$/.test(n)?1:RX_LOOSE.test(n)?2:/_leaves$|^(brown|red)_mushroom_block$|^mushroom_stem$/.test(n)?5:3}C[v]=r;return r}
+/* cut a building off the rock below it and off bridges/walls leading away: keep cells above the surrounding ground
+   whose column lies in the wide part of the footprint (2D opening), connected to the clicked block */
+function objTrim(list,hit,ok){
+  const SX=M.SX,SY=M.SY,SZ=M.SZ,vol=M.vol,R=3;
+  const xyz=i=>{const x=i%SX,t=(i-x)/SX,z=t%SZ;return [x,(t-z)/SZ,z]};
+  const open2d=(cells)=>{// footprint opening with a (2R+1)² square
+    let x0=1e9,z0=1e9,x1=-1,z1=-1;for(const i of cells){const [x,,z]=xyz(i);if(x<x0)x0=x;if(x>x1)x1=x;if(z<z0)z0=z;if(z>z1)z1=z}
+    const W=x1-x0+1+2*R,D=z1-z0+1+2*R,F=new Uint8Array(W*D);for(const i of cells){const [x,,z]=xyz(i);F[(z-z0+R)*W+x-x0+R]=1}
+    const er=new Uint8Array(W*D);for(let z=R;z<D-R;z++)for(let x=R;x<W-R;x++){let a=1;for(let dz=-R;dz<=R&&a;dz++)for(let dx=-R;dx<=R;dx++)if(!F[(z+dz)*W+x+dx]){a=0;break}er[z*W+x]=a}
+    const op=new Uint8Array(W*D);for(let z=0;z<D;z++)for(let x=0;x<W;x++)if(er[z*W+x])for(let dz=-R;dz<=R;dz++)for(let dx=-R;dx<=R;dx++)op[(z+dz)*W+x+dx]=1;
+    // keep only the opened part connected to the clicked column (or the nearest one)
+    let s=(hit[2]-z0+R)*W+hit[0]-x0+R;if(!op[s]){let bd=1e9;for(let k=0;k<op.length;k++)if(op[k]){const d=Math.abs(k%W-(s%W))+Math.abs(((k/W)|0)-((s/W)|0));if(d<bd){bd=d;s=k}}if(bd>R+2)return null}
+    const keep=new Uint8Array(W*D),st=[s];keep[s]=1;while(st.length){const k=st.pop(),x=k%W,z=(k-x)/W;for(const [dx,dz] of [[1,0],[-1,0],[0,1],[0,-1]]){const X=x+dx,Z=z+dz;if(X<0||Z<0||X>=W||Z>=D)continue;const j=Z*W+X;if(op[j]&&!keep[j]){keep[j]=1;st.push(j)}}}
+    return (x,z)=>{const X=x-x0+R,Z=z-z0+R;return X>=0&&Z>=0&&X<W&&Z<D&&keep[Z*W+X]===1}};
+  // 1) footprint of the part at/above the click -> ground level from the ring around it
+  let upper=list.filter(i=>xyz(i)[1]>=hit[1]);if(upper.length<20)upper=list;
+  let inF=open2d(upper);if(!inF)return list;
+  const hs=[];let fx0=1e9,fz0=1e9,fx1=-1,fz1=-1;for(const i of upper){const [x,,z]=xyz(i);if(inF(x,z)){if(x<fx0)fx0=x;if(x>fx1)fx1=x;if(z<fz0)fz0=z;if(z>fz1)fz1=z}}
+  for(let z=fz0-3;z<=fz1+3;z++)for(let x=fx0-3;x<=fx1+3;x++){if(x<0||z<0||x>=SX||z>=SZ)continue;
+    let near=false;for(let dz=-2;dz<=2&&!near;dz++)for(let dx=-2;dx<=2;dx++)if(inF(x+dx,z+dz)){near=true;break}if(!near||inF(x,z))continue;
+    for(let y=Math.min(SY-1,hit[1]+2);y>=0;y--){const c=objClass(vol[(y*SZ+z)*SX+x]);if(c===1||c===4){hs.push(y);break}if(c===3&&!ok(vol[(y*SZ+z)*SX+x]))break}}
+  let gy=0;if(hs.length>=6){hs.sort((a,b)=>a-b);gy=hs[(hs.length*0.5)|0]}
+  gy=Math.min(gy,hit[1]);
+  // 2) drop the rock below the ground, then cut narrow parts (bridges, walls, paths) off the footprint
+  let L=list.filter(i=>xyz(i)[1]>=gy);
+  const inF2=open2d(L.filter(i=>xyz(i)[1]>=Math.max(gy,Math.min(hit[1],gy+1))))||open2d(L);if(inF2)L=L.filter(i=>{const [x,,z]=xyz(i);return inF2(x,z)});
+  if(L.length<10)return list;
+  // 3) only what is still connected to the click
+  const S=new Set(L),i0=IDX(hit[0],hit[1],hit[2]);let start=S.has(i0)?i0:L[0];
+  if(!S.has(i0)){let bd=1e9;for(const i of L){const p=xyz(i),d=Math.abs(p[0]-hit[0])+Math.abs(p[1]-hit[1])+Math.abs(p[2]-hit[2]);if(d<bd){bd=d;start=i}}}
+  const out=[start],seen=new Set([start]);for(let q=0;q<out.length;q++){const [x,y,z]=xyz(out[q]);
+    for(let dy=-1;dy<=1;dy++)for(let dz=-1;dz<=1;dz++)for(let dx=-1;dx<=1;dx++){if(Math.abs(dx)+Math.abs(dy)+Math.abs(dz)>2||!(dx|dy|dz))continue;const X=x+dx,Y=y+dy,Z=z+dz;if(X<0||Y<0||Z<0||X>=SX||Y>=SY||Z>=SZ)continue;const j=(Y*SZ+Z)*SX+X;if(S.has(j)&&!seen.has(j)){seen.add(j);out.push(j)}}}
+  return out;
+}
 function objSelect(hit){
   const v0=M.vol[IDX(hit[0],hit[1],hit[2])],c0=objClass(v0);if(!c0)return;
-  const LIM=400000,SX=M.SX,SY=M.SY,SZ=M.SZ,vol=M.vol,seen=new Uint8Array(SX*SY*SZ);let list=[],n26=true,ok;
+  const LIM=400000,SX=M.SX,SY=M.SY,SZ=M.SZ,vol=M.vol,seen=new Uint8Array(SX*SY*SZ);let list=[],n26=true,ok,treeMode=false;
   const logRx=/_(log|wood|stem|hyphae)$/,isLog=v=>v&&logRx.test(M.pal[v].id);
-  if(c0===5||c0===3&&isLog(v0)&&[[0,1,0],[1,0,0],[-1,0,0],[0,0,1],[0,0,-1]].some(([dx,dy,dz])=>{const X=hit[0]+dx,Y=hit[1]+dy,Z=hit[2]+dz;return X>=0&&Y>=0&&Z>=0&&X<M.SX&&Y<M.SY&&Z<M.SZ&&objClass(M.vol[IDX(X,Y,Z)])===5}))ok=v=>objClass(v)===5||isLog(v);// a tree: leaves + trunk
+  if(c0===5||c0===3&&isLog(v0)&&[[0,1,0],[1,0,0],[-1,0,0],[0,0,1],[0,0,-1]].some(([dx,dy,dz])=>{const X=hit[0]+dx,Y=hit[1]+dy,Z=hit[2]+dz;return X>=0&&Y>=0&&Z>=0&&X<M.SX&&Y<M.SY&&Z<M.SZ&&objClass(M.vol[IDX(X,Y,Z)])===5})){ok=v=>objClass(v)===5||isLog(v);treeMode=true}// a tree: leaves + trunk
   else if(c0===3)ok=v=>objClass(v)===3;                  // building, rock, statue … (not the trees next to it)
   else if(c0===4)ok=v=>objClass(v)===4;                  // a field: farmland + crops
   else if(c0===2)ok=v=>objClass(v)===2;                  // a patch of flowers / grass
@@ -1523,6 +1557,7 @@ function objSelect(hit){
   while(st.length&&list.length<LIM){const i=st.pop();list.push(i);const x=i%SX,t=(i-x)/SX,z=t%SZ,y=(t-z)/SZ;
     if(i!==i0&&c0===3&&flat(x,y,z))continue;// include it, but don't spread along the ground to other things
     for(let q=0;q<NB.length;q+=3){const X=x+NB[q],Y=y+NB[q+1],Z=z+NB[q+2];if(X<0||Y<0||Z<0||X>=SX||Y>=SY||Z>=SZ)continue;const j=(Y*SZ+Z)*SX+X;if(seen[j])continue;if(ok(vol[j])){seen[j]=1;st.push(j)}}}
+  if(c0===3&&!treeMode&&list.length>40)list=objTrim(list,hit,ok);
   if(c0===3||c0===4){// take along small plants, snow and carpets resting on the object
     const L=list.length;for(let q=0;q<L;q++){const i=list[q],x=i%SX,t=(i-x)/SX,z=t%SZ,y=(t-z)/SZ;
       for(const [dx,dy,dz] of [[0,1,0],[1,0,0],[-1,0,0],[0,0,1],[0,0,-1]]){const X=x+dx,Y=y+dy,Z=z+dz;if(X<0||Y<0||Z<0||X>=SX||Y>=SY||Z>=SZ)continue;const j=(Y*SZ+Z)*SX+X;
