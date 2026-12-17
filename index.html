@@ -118,6 +118,17 @@ body.home #rail,body.home #top,body.home #hint,body.home #bottom,body.home #info
 #recent{border-radius:22px;padding:18px;min-height:260px;display:flex;flex-direction:column}
 #recent h2{font:600 15px Inter,sans-serif;margin:2px 4px 12px;color:var(--soft)}
 #rlist{display:flex;flex-direction:column;gap:6px}
+#newc{border-radius:22px;padding:18px;display:flex;flex-direction:column;gap:14px}#newc[hidden],#recent[hidden]{display:none}
+#newc h2{font:600 15px Inter,sans-serif;margin:2px 4px 0;color:var(--soft)}
+#npre{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:8px}
+.np{display:flex;flex-direction:column;align-items:center;gap:8px;padding:12px 8px;border-radius:14px;background:rgba(255,255,255,.05);border:2px solid transparent;color:var(--ink);font-size:14px;font-weight:600;min-height:0;cursor:pointer}
+.np small{font-weight:400;color:var(--soft);font-size:12px;text-align:center;line-height:1.3}
+.np.on{border-color:var(--acc);background:rgba(74,222,128,.12)}
+.np i{width:46px;height:46px;border-radius:10px;display:block;box-shadow:inset 0 -14px 0 rgba(0,0,0,.18)}
+#newc label{display:flex;flex-direction:column;gap:5px;font-size:13px;color:var(--soft)}
+#newc input{font:inherit;font-size:16px;color:var(--ink);background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.14);border-radius:10px;padding:9px 11px;min-width:0}
+.nsz{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.nbt{display:flex;gap:10px;justify-content:flex-end}.nbt button{min-height:46px;padding:0 20px;border-radius:12px}
 .rc{display:grid;grid-template-columns:44px minmax(0,1fr) 40px;gap:12px;align-items:center;padding:8px;border-radius:14px;cursor:pointer;text-align:left;background:transparent;border:0;color:var(--ink);min-height:60px}
 .rc:hover{background:rgba(255,255,255,.07)}
 .rc .ic{width:44px;height:44px;border-radius:11px;background:rgba(74,222,128,.15);color:var(--acc);display:grid;place-items:center}
@@ -254,9 +265,16 @@ body.fly #spd{display:flex}
       <p class="lead">Schau dir deine Litematica-Schematics in 3D an: drehen, Ebenen aufschneiden, Material zählen und in der Ego-Sicht hindurchlaufen.</p>
       <div class="acts">
         <label class="btn pri" for="file"><svg viewBox="0 0 24 24"><path d="M3 6.5A1.5 1.5 0 0 1 4.5 5H9l2 2.5h8.5A1.5 1.5 0 0 1 21 9v9.5a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 18.5z"/><path d="M12 11v6M9 14h6"/></svg>Datei öffnen</label>
+        <button id="hNew"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Neu erstellen</button>
         <button id="hDemo"><svg viewBox="0 0 24 24"><path d="M12 2.5l8.5 4.8v9.4L12 21.5l-8.5-4.8V7.3z"/><path d="M3.5 7.3L12 12l8.5-4.7M12 12v9.5"/></svg>Beispiel ansehen</button>
       </div>
     </div>
+    <section id="newc" class="glass" hidden><h2>Neu erstellen</h2>
+      <div id="npre"></div>
+      <label class="nl">Name<input id="nName" type="text" value="Neues Projekt" maxlength="60"></label>
+      <div class="nsz"><label>Breite<input id="nW" type="number" min="1" max="512" value="64" inputmode="numeric"></label><label>Höhe<input id="nH" type="number" min="1" max="384" value="64" inputmode="numeric"></label><label>Tiefe<input id="nD" type="number" min="1" max="512" value="64" inputmode="numeric"></label></div>
+      <div class="nbt"><button id="nBack">Zurück</button><button id="nGo" class="btn pri">Erstellen</button></div>
+    </section>
     <section id="recent" class="glass"><h2>Zuletzt geöffnet</h2><div id="rlist"></div></section>
   </div>
 </div>
@@ -1937,6 +1955,32 @@ async function openFile(f){
   const ok=await openBuffer(buf,short(f.name));
   if(ok){try{let r=await getRecent();r=r.filter(x=>x.name!==f.name);r.unshift({name:f.name,size:f.size,date:Date.now(),data:new Blob([buf])});await idbSet('recent',r.slice(0,8))}catch(e){console.warn(e)}}
 }
+
+/* new schematic from a preset */
+const PRESETS=[
+  {id:'empty',n:'Leer',d:'Nur Luft, du baust frei',c:'linear-gradient(135deg,#334155,#1e293b)',L:[]},
+  {id:'grass',n:'Grasfläche',d:'Eine gerade Ebene aus Gras',c:'linear-gradient(#6dbb4a 0 40%,#8b5a2b 40%)',L:[['minecraft:dirt',1],['minecraft:grass_block',1]]},
+  {id:'flat',n:'Superflach',d:'Bedrock, 2 Erde, Gras',c:'linear-gradient(#6dbb4a 0 25%,#8b5a2b 25% 75%,#3a3a3a 75%)',L:[['minecraft:bedrock',1],['minecraft:dirt',2],['minecraft:grass_block',1]]},
+  {id:'stone',n:'Steinfläche',d:'Eine gerade Ebene aus Stein',c:'linear-gradient(#8a8a8a,#6b6b6b)',L:[['minecraft:stone',1]]},
+  {id:'sand',n:'Sandfläche',d:'Eine gerade Ebene aus Sand',c:'linear-gradient(#e3d59b,#cdbd7c)',L:[['minecraft:sand',1]]},
+  {id:'water',n:'Wasserfläche',d:'Sandboden mit Wasser darüber',c:'linear-gradient(#3b82f6 0 60%,#e3d59b 60%)',L:[['minecraft:sand',1],['minecraft:water',2]]}];
+let npSel='grass';
+function npUI(){$('npre').replaceChildren(...PRESETS.map(p=>{const b=document.createElement('button');b.className='np'+(p.id===npSel?' on':'');b.innerHTML='<i></i><span></span><small></small>';b.querySelector('i').style.background=p.c;b.querySelector('span').textContent=p.n;b.querySelector('small').textContent=p.d;b.onclick=()=>{npSel=p.id;npUI()};return b}))}
+function newShow(on){$('newc').hidden=!on;$('recent').hidden=on;if(on){npUI();$('nName').focus({preventScroll:true})}}
+$('hNew').onclick=()=>newShow($('newc').hidden);$('nBack').onclick=()=>newShow(false);
+async function newModel(pid,SX,SY,SZ,name){
+  const P=PRESETS.find(p=>p.id===pid)||PRESETS[0],pal=[{name:'air',air:true,col:[0,0,0],kind:'cube'}],key=new Map([['minecraft:air',0]]);
+  const vol=new Uint16Array(SX*SY*SZ);let y=0;
+  for(const [id,h] of P.L){const pr=id==='minecraft:water'?{level:'0'}:{},sk=stateKey(id,pr);let g=key.get(sk);if(g===undefined){g=pal.length;key.set(sk,g);pal.push(mkState(id,pr))}
+    for(let k=0;k<h&&y<SY;k++,y++)vol.fill(g,y*SX*SZ,(y+1)*SX*SZ)}
+  const L={vol,pal,SX,SY,SZ,meta:{Name:name},regions:1,dv:4903,rname:name,origin:[0,0,0],raw:{},keyMap:key};
+  prog('Erstelle …',.2);await new Promise(r=>setTimeout(r,20));
+  setModel(L,name);M.dirty=true;titleUI();await applyAtlas();await rebuild(true);newShow(false);showHome(false);
+  toast('„'+name+'“ erstellt. Mit X (oder dem Stift) kannst du bauen, mit „Speichern“ als .litematic sichern.');
+}
+$('nGo').onclick=()=>{const cl=(v,a,b)=>Math.max(a,Math.min(b,Math.round(+v)||a));const W=cl($('nW').value,1,512),H=cl($('nH').value,1,384),D=cl($('nD').value,1,512);
+  if(W*H*D>60e6){toast('Das ist zu groß. Bitte kleinere Maße wählen.');return}
+  const nm=($('nName').value||'').trim()||'Neues Projekt';newModel(npSel,W,H,D,nm)};
 async function renderRecent(){
   const r=await getRecent(),L=$('rlist');
   if(!r.length){L.innerHTML='<p id="rempty">Noch keine Dateien.<br>Öffne eine .litematic-Datei, dann erscheint sie hier.</p>';return}
