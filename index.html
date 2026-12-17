@@ -156,7 +156,7 @@ body.edit #hint{bottom:calc(env(safe-area-inset-bottom) + 96px)}
 #eCur .sw{width:32px;height:32px;border-radius:7px;flex:none;background:rgba(255,255,255,.1)}
 #eCurN{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #ebar button:disabled{opacity:.35;cursor:default}
-body:not(.paintt) #ebar .ponly{display:none}body.bldt #ebar .monly{display:none}body:not(.bldt) #ebar .bonly{display:none}
+body:not(.paintt) #ebar .ponly{display:none}body.paintt #ebar .bseg{display:none}body.bldt #ebar .monly{display:none}body:not(.bldt) #ebar .bonly{display:none}
 #eBack{width:40px}
 body.fp #ebar{bottom:auto;top:calc(env(safe-area-inset-top) + 70px)}
 body.fp.edit:not(.desk) #fpHelp{display:none}
@@ -325,9 +325,9 @@ body.fly #spd{display:flex}
 </aside>
 <div id="ebar" class="glass" aria-label="Bearbeiten">
   <button class="ib bonly" id="eBack" title="Zurück zum Bearbeiten-Menü" aria-label="Zurück"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
-  <div class="seg bonly"><button id="tBreak" title="Abbauen (1)"><svg viewBox="0 0 24 24"><path d="M14 4l6 6M4 20l9-9M11 6l7 7-3 3-7-7z"/></svg>Abbauen</button><button id="tPlace" title="Setzen (2)"><svg viewBox="0 0 24 24"><path d="M12 2.5l8.5 4.8v9.4L12 21.5l-8.5-4.8V7.3z"/><path d="M12 8v8M8 12h8"/></svg>Setzen</button><button id="tPaint" title="Malen (5): Block wählen, dann über Blöcke streichen"><svg viewBox="0 0 24 24"><path d="M4 20c2.5 0 4-1.5 4-3.5a2.5 2.5 0 0 0-5 0c0 1-.5 2-1 3.5z"/><path d="M9.5 14.5L20 4M8 13l3 3"/></svg>Malen</button><button id="tPick" title="Pipette (3)"><svg viewBox="0 0 24 24"><path d="M14.5 4.5l5 5M17 7l-9.5 9.5L5 19l2.5-2.5L17 7z"/></svg>Pipette</button></div>
-  <div class="seg ponly" id="brush" title="Pinselgröße"><button data-r="0">1</button><button data-r="1">3</button><button data-r="2">5</button></div>
-  <div class="seg monly"><button id="tBuild" title="Bauen: Abbauen, Setzen, Pipette (1/2/3)"><svg viewBox="0 0 24 24"><path d="M12 2.5l8.5 4.8v9.4L12 21.5l-8.5-4.8V7.3z"/><path d="M3.5 7.3L12 12l8.5-4.7M12 12v9.5"/></svg>Bauen</button><button id="tSel" title="Auswahl (4)"><svg viewBox="0 0 24 24"><path d="M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4"/></svg>Auswahl</button></div>
+  <div class="seg bonly bseg"><button id="tBreak" title="Abbauen (1)"><svg viewBox="0 0 24 24"><path d="M14 4l6 6M4 20l9-9M11 6l7 7-3 3-7-7z"/></svg>Abbauen</button><button id="tPlace" title="Setzen (2)"><svg viewBox="0 0 24 24"><path d="M12 2.5l8.5 4.8v9.4L12 21.5l-8.5-4.8V7.3z"/><path d="M12 8v8M8 12h8"/></svg>Setzen</button><button id="tPick" title="Pipette (3)"><svg viewBox="0 0 24 24"><path d="M14.5 4.5l5 5M17 7l-9.5 9.5L5 19l2.5-2.5L17 7z"/></svg>Pipette</button></div>
+  <div class="seg ponly" id="brush" title="Pinselgröße"><button id="tPickP" class="pp2" title="Pipette: Block aus der Welt übernehmen"><svg viewBox="0 0 24 24"><path d="M14.5 4.5l5 5M17 7l-9.5 9.5L5 19l2.5-2.5L17 7z"/></svg></button><button data-r="0">1</button><button data-r="1">3</button><button data-r="2">5</button></div>
+  <div class="seg monly"><button id="tBuild" title="Bauen: Abbauen, Setzen, Pipette (1/2/3)"><svg viewBox="0 0 24 24"><path d="M12 2.5l8.5 4.8v9.4L12 21.5l-8.5-4.8V7.3z"/><path d="M3.5 7.3L12 12l8.5-4.7M12 12v9.5"/></svg>Bauen</button><button id="tPaint" title="Malen (5): Block wählen, dann über Blöcke streichen"><svg viewBox="0 0 24 24"><path d="M4 20c2.5 0 4-1.5 4-3.5a2.5 2.5 0 0 0-5 0c0 1-.5 2-1 3.5z"/><path d="M9.5 14.5L20 4M8 13l3 3"/></svg>Malen</button><button id="tSel" title="Auswahl (4)"><svg viewBox="0 0 24 24"><path d="M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4"/></svg>Auswahl</button></div>
   <button id="eCur" class="bonly" title="Block wählen (P)"><span class="sw" id="eCurSw"></span><span id="eCurN">Block wählen</span></button>
   <button class="ib" id="eUndo" aria-label="Rückgängig" title="Rückgängig (Strg+Z)"><svg viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button>
   <button class="ib" id="eRedo" aria-label="Wiederholen" title="Wiederholen (Strg+Y)"><svg viewBox="0 0 24 24"><path d="M15 14l5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/></svg></button>
@@ -1301,7 +1301,7 @@ function editAt(o,d,tool,btn){
   if(FP.on&&!FP.spec){const p=FP.pos;if(x+1>p.x-.3&&x<p.x+.3&&z+1>p.z-.3&&z<p.z+.3&&y+1>p.y&&y<p.y+1.8&&M.pal[EDIT.cur].solid)return}
   setBlock(x,y,z,EDIT.cur);flash(x,y,z);
 }
-function setTool(t){if(t==='pick'&&EDIT.tool!=='pick')EDIT.prevTool=EDIT.tool;EDIT.tool=t;document.body.classList.toggle('bldt',['break','place','pick','paint'].includes(t));document.body.classList.toggle('paintt',t==='paint');paintCtl(t==='paint');if(t!=='paste'&&SEL.pt!==undefined&&(SEL.pt||SEL.ghost)){SEL.pt=null;ghostDraw()}for(const [id,v] of [['tBreak','break'],['tPlace','place'],['tPaint','paint'],['tPick','pick'],['tSel','select']])$(id).classList.toggle('on',v===t||(v==='select'&&t==='paste'));if(t!=='select'&&t!=='paste'&&SEL.a&&!SEL.b)selClear();selUI();gizUpdate()}
+function setTool(t){if(t==='pick'&&EDIT.tool!=='pick')EDIT.prevTool=EDIT.tool;EDIT.tool=t;document.body.classList.toggle('bldt',['break','place','pick','paint'].includes(t));document.body.classList.toggle('paintt',t==='paint'||t==='pick'&&EDIT.prevTool==='paint');paintCtl(t==='paint');if(t!=='paste'&&SEL.pt!==undefined&&(SEL.pt||SEL.ghost)){SEL.pt=null;ghostDraw()}for(const [id,v] of [['tBreak','break'],['tPlace','place'],['tPaint','paint'],['tPick','pick'],['tSel','select']])$(id).classList.toggle('on',v===t||(v==='select'&&t==='paste'));if(t!=='select'&&t!=='paste'&&SEL.a&&!SEL.b)selClear();selUI();gizUpdate()}
 function editUI(){
   if(!M)return;const P=M.pal[EDIT.cur];
   $('eCurSw').style.cssText=EDIT.cur?'background:url('+swatch(P.name)+') center/cover;image-rendering:pixelated':'';
@@ -1406,7 +1406,7 @@ for(const b of document.querySelectorAll('#shapes button'))b.onclick=()=>{SEL.sh
 for(const [id,ix] of [['shW',0],['shH',1],['shD',2]]){const el=$(id);el.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter')el.blur()});el.addEventListener('change',()=>{let v=Math.round(+el.value)||1;v=Math.max(1,Math.min(128,v));SEL.size[ix]=v;shapeSave();shapeApply();shapeUI()})}
 $('shHollow').onchange=()=>{SEL.hollow=$('shHollow').checked;shapeSave();shapeApply()};
 {const el=$('sStep');el.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter')el.blur()});el.addEventListener('change',()=>{SEL.step=Math.max(1,Math.min(128,Math.round(+el.value)||1));selUI()})}
-$('tBuild').onclick=()=>setTool('place');$('eBack').onclick=()=>setTool('none');$('tBreak').onclick=()=>setTool('break');$('tPlace').onclick=()=>setTool('place');$('tPick').onclick=()=>setTool('pick');$('tPaint').onclick=()=>{setTool('paint');if(!EDIT.cur)openPicker()};
+$('tBuild').onclick=()=>setTool('place');$('eBack').onclick=()=>setTool('none');$('tBreak').onclick=()=>setTool('break');$('tPlace').onclick=()=>setTool('place');$('tPick').onclick=()=>setTool('pick');$('tPickP').onclick=()=>setTool('pick');$('tPaint').onclick=()=>{setTool('paint');if(!EDIT.cur)openPicker()};
 $('eCur').onclick=openPicker;$('eUndo').onclick=undo;$('eRedo').onclick=redo;$('eSave').onclick=saveFile;$('eDone').onclick=()=>setEdit(false);
 $('pClose').onclick=()=>$('pick').hidden=true;$('pq').addEventListener('input',renderPicker);$('pq').addEventListener('keydown',e=>e.stopPropagation());
 $('pick').addEventListener('pointerdown',e=>{if(e.target.id==='pick')$('pick').hidden=true});
@@ -1895,9 +1895,9 @@ function paintCtl(on){
   if(on&&!PAINT.saved){PAINT.saved={L:controls.mouseButtons.LEFT,R:controls.mouseButtons.RIGHT,one:controls.touches.ONE,two:controls.touches.TWO};
     controls.mouseButtons.LEFT=null;controls.mouseButtons.RIGHT=THREE.MOUSE.ROTATE;controls.touches.ONE=null;controls.touches.TWO=THREE.TOUCH.DOLLY_ROTATE}
   else if(!on&&PAINT.saved){const S=PAINT.saved;controls.mouseButtons.LEFT=S.L;controls.mouseButtons.RIGHT=S.R;controls.touches.ONE=S.one;controls.touches.TWO=S.two;PAINT.saved=null;paintEnd()}
-  for(const b of document.querySelectorAll('#brush button'))b.classList.toggle('on',+b.dataset.r===PAINT.r);
+  for(const b of document.querySelectorAll('#brush button[data-r]'))b.classList.toggle('on',+b.dataset.r===PAINT.r);$('tPickP').classList.toggle('on',EDIT.tool==='pick');
 }
-for(const b of document.querySelectorAll('#brush button'))b.onclick=()=>{PAINT.r=+b.dataset.r;localStorage.setItem('litv-brush',PAINT.r);paintCtl(EDIT.tool==='paint')};
+for(const b of document.querySelectorAll('#brush button[data-r]'))b.onclick=()=>{PAINT.r=+b.dataset.r;localStorage.setItem('litv-brush',PAINT.r);paintCtl(EDIT.tool==='paint')};
 function paintAt(e){
   const ndc=new THREE.Vector2(e.clientX/innerWidth*2-1,-(e.clientY/innerHeight)*2+1),rc=new THREE.Raycaster();rc.setFromCamera(ndc,camera);
   const hit=dda(rc.ray.origin.clone().sub(group.position),rc.ray.direction);if(!hit)return;
