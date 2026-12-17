@@ -156,7 +156,7 @@ body.edit #hint{bottom:calc(env(safe-area-inset-bottom) + 96px)}
 #eCur .sw{width:32px;height:32px;border-radius:7px;flex:none;background:rgba(255,255,255,.1)}
 #eCurN{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #ebar button:disabled{opacity:.35;cursor:default}
-body.bldt #ebar .monly{display:none}body:not(.bldt) #ebar .bonly{display:none}
+body:not(.paintt) #ebar .ponly{display:none}body.bldt #ebar .monly{display:none}body:not(.bldt) #ebar .bonly{display:none}
 #eBack{width:40px}
 body.fp #ebar{bottom:auto;top:calc(env(safe-area-inset-top) + 70px)}
 body.fp.edit:not(.desk) #fpHelp{display:none}
@@ -325,7 +325,8 @@ body.fly #spd{display:flex}
 </aside>
 <div id="ebar" class="glass" aria-label="Bearbeiten">
   <button class="ib bonly" id="eBack" title="Zurück zum Bearbeiten-Menü" aria-label="Zurück"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
-  <div class="seg bonly"><button id="tBreak" title="Abbauen (1)"><svg viewBox="0 0 24 24"><path d="M14 4l6 6M4 20l9-9M11 6l7 7-3 3-7-7z"/></svg>Abbauen</button><button id="tPlace" title="Setzen (2)"><svg viewBox="0 0 24 24"><path d="M12 2.5l8.5 4.8v9.4L12 21.5l-8.5-4.8V7.3z"/><path d="M12 8v8M8 12h8"/></svg>Setzen</button><button id="tPick" title="Pipette (3)"><svg viewBox="0 0 24 24"><path d="M14.5 4.5l5 5M17 7l-9.5 9.5L5 19l2.5-2.5L17 7z"/></svg>Pipette</button></div>
+  <div class="seg bonly"><button id="tBreak" title="Abbauen (1)"><svg viewBox="0 0 24 24"><path d="M14 4l6 6M4 20l9-9M11 6l7 7-3 3-7-7z"/></svg>Abbauen</button><button id="tPlace" title="Setzen (2)"><svg viewBox="0 0 24 24"><path d="M12 2.5l8.5 4.8v9.4L12 21.5l-8.5-4.8V7.3z"/><path d="M12 8v8M8 12h8"/></svg>Setzen</button><button id="tPaint" title="Malen (5): Block wählen, dann über Blöcke streichen"><svg viewBox="0 0 24 24"><path d="M4 20c2.5 0 4-1.5 4-3.5a2.5 2.5 0 0 0-5 0c0 1-.5 2-1 3.5z"/><path d="M9.5 14.5L20 4M8 13l3 3"/></svg>Malen</button><button id="tPick" title="Pipette (3)"><svg viewBox="0 0 24 24"><path d="M14.5 4.5l5 5M17 7l-9.5 9.5L5 19l2.5-2.5L17 7z"/></svg>Pipette</button></div>
+  <div class="seg ponly" id="brush" title="Pinselgröße"><button data-r="0">1</button><button data-r="1">3</button><button data-r="2">5</button></div>
   <div class="seg monly"><button id="tBuild" title="Bauen: Abbauen, Setzen, Pipette (1/2/3)"><svg viewBox="0 0 24 24"><path d="M12 2.5l8.5 4.8v9.4L12 21.5l-8.5-4.8V7.3z"/><path d="M3.5 7.3L12 12l8.5-4.7M12 12v9.5"/></svg>Bauen</button><button id="tSel" title="Auswahl (4)"><svg viewBox="0 0 24 24"><path d="M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4"/></svg>Auswahl</button></div>
   <button id="eCur" class="bonly" title="Block wählen (P)"><span class="sw" id="eCurSw"></span><span id="eCurN">Block wählen</span></button>
   <button class="ib" id="eUndo" aria-label="Rückgängig" title="Rückgängig (Strg+Z)"><svg viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button>
@@ -1257,9 +1258,9 @@ function pushUndo(rec){EDIT.undo.push(rec);let tot=0;for(const r of EDIT.undo)to
 function applyBuf(o,record=true){
   const vol=M.vol,n=o.n,rI=new Int32Array(n),rA=new Uint16Array(n),rB=new Uint16Array(n);let k=0;
   for(let j=0;j<n;j++){const i=o.I[j],b=o.B[j],a=vol[i];if(a===b)continue;rI[k]=i;rA[k]=a;rB[k]=b;vol[i]=b;k++}
-  if(!k){flushDirty();return 0}
+  if(!k){applyBuf.rec=null;flushDirty();return 0}
   const rec=k<n?{I:rI.slice(0,k),A:rA.slice(0,k),B:rB.slice(0,k),n:k}:{I:rI,A:rA,B:rB,n:k};
-  if(record)pushUndo(rec);dirtyIdx(rec.I,k);flushDirty();changed();return k;
+  applyBuf.rec=rec;if(record)pushUndo(rec);dirtyIdx(rec.I,k);flushDirty();changed();return k;
 }
 function applyOps(ops,record=true){const o=OpBuf(ops.length);for(const p of ops)opPush(o,p.i,p.b);return applyBuf(o,record)}
 function setBlock(x,y,z,b){
@@ -1288,7 +1289,8 @@ function editAt(o,d,tool,btn){
   if(tool==='break'){if(hit){setBlock(hit[0],hit[1],hit[2],0);flash(hit[0],hit[1],hit[2])}return}
   if(tool==='select'){if(SEL.mv)mvCancel();if(SEL.shape==='obj'){if(hit)objSelect(hit);return}if(SEL.shape!=='free'){const p=hit?adjOf(hit):airPoint(o,d);if(!p)return;SEL.anchor=p;shapeApply();return}SEL.mask=null;SEL.anchor=null;const p=hit?[hit[0],hit[1],hit[2]]:airPoint(o,d);if(!p)return;if(btn===0)SEL.a=p;else if(btn===2)SEL.b=p;else if(!SEL.a||SEL.b){SEL.a=p;SEL.b=null}else SEL.b=p;SEL.ok=false;selDraw();return}
   if(tool==='paste'){const t=hit?adjOf(hit):airPoint(o,d);if(!t)return;const c=SEL.clip;SEL.pt=[t[0]-Math.floor((c.sx-1)/2),t[1],t[2]-Math.floor((c.sz-1)/2)];ghostDraw();toast('Position gewählt. Jetzt Strg+V oder „Hier einfügen“ drücken.');return}
-  if(tool==='pick'){if(hit){EDIT.cur=hit[3];setTool('place');editUI();toast('Ausgewählt: '+stateLabel(M.pal[hit[3]]))}return}
+  if(tool==='paint')return;
+  if(tool==='pick'){if(hit){EDIT.cur=hit[3];setTool(EDIT.prevTool==='paint'?'paint':'place');editUI();toast('Ausgewählt: '+stateLabel(M.pal[hit[3]]))}return}
   if(!EDIT.cur){openPicker();return}
   let t=null;
   if(hit&&hit[4])t=[hit[0]+hit[4][0],hit[1]+hit[4][1],hit[2]+hit[4][2]];
@@ -1299,7 +1301,7 @@ function editAt(o,d,tool,btn){
   if(FP.on&&!FP.spec){const p=FP.pos;if(x+1>p.x-.3&&x<p.x+.3&&z+1>p.z-.3&&z<p.z+.3&&y+1>p.y&&y<p.y+1.8&&M.pal[EDIT.cur].solid)return}
   setBlock(x,y,z,EDIT.cur);flash(x,y,z);
 }
-function setTool(t){EDIT.tool=t;document.body.classList.toggle('bldt',['break','place','pick'].includes(t));if(t!=='paste'&&SEL.pt!==undefined&&(SEL.pt||SEL.ghost)){SEL.pt=null;ghostDraw()}for(const [id,v] of [['tBreak','break'],['tPlace','place'],['tPick','pick'],['tSel','select']])$(id).classList.toggle('on',v===t||(v==='select'&&t==='paste'));if(t!=='select'&&t!=='paste'&&SEL.a&&!SEL.b)selClear();selUI();gizUpdate()}
+function setTool(t){if(t==='pick'&&EDIT.tool!=='pick')EDIT.prevTool=EDIT.tool;EDIT.tool=t;document.body.classList.toggle('bldt',['break','place','pick','paint'].includes(t));document.body.classList.toggle('paintt',t==='paint');paintCtl(t==='paint');if(t!=='paste'&&SEL.pt!==undefined&&(SEL.pt||SEL.ghost)){SEL.pt=null;ghostDraw()}for(const [id,v] of [['tBreak','break'],['tPlace','place'],['tPaint','paint'],['tPick','pick'],['tSel','select']])$(id).classList.toggle('on',v===t||(v==='select'&&t==='paste'));if(t!=='select'&&t!=='paste'&&SEL.a&&!SEL.b)selClear();selUI();gizUpdate()}
 function editUI(){
   if(!M)return;const P=M.pal[EDIT.cur];
   $('eCurSw').style.cssText=EDIT.cur?'background:url('+swatch(P.name)+') center/cover;image-rendering:pixelated':'';
@@ -1404,7 +1406,7 @@ for(const b of document.querySelectorAll('#shapes button'))b.onclick=()=>{SEL.sh
 for(const [id,ix] of [['shW',0],['shH',1],['shD',2]]){const el=$(id);el.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter')el.blur()});el.addEventListener('change',()=>{let v=Math.round(+el.value)||1;v=Math.max(1,Math.min(128,v));SEL.size[ix]=v;shapeSave();shapeApply();shapeUI()})}
 $('shHollow').onchange=()=>{SEL.hollow=$('shHollow').checked;shapeSave();shapeApply()};
 {const el=$('sStep');el.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter')el.blur()});el.addEventListener('change',()=>{SEL.step=Math.max(1,Math.min(128,Math.round(+el.value)||1));selUI()})}
-$('tBuild').onclick=()=>setTool('place');$('eBack').onclick=()=>setTool('none');$('tBreak').onclick=()=>setTool('break');$('tPlace').onclick=()=>setTool('place');$('tPick').onclick=()=>setTool('pick');
+$('tBuild').onclick=()=>setTool('place');$('eBack').onclick=()=>setTool('none');$('tBreak').onclick=()=>setTool('break');$('tPlace').onclick=()=>setTool('place');$('tPick').onclick=()=>setTool('pick');$('tPaint').onclick=()=>{setTool('paint');if(!EDIT.cur)openPicker()};
 $('eCur').onclick=openPicker;$('eUndo').onclick=undo;$('eRedo').onclick=redo;$('eSave').onclick=saveFile;$('eDone').onclick=()=>setEdit(false);
 $('pClose').onclick=()=>$('pick').hidden=true;$('pq').addEventListener('input',renderPicker);$('pq').addEventListener('keydown',e=>e.stopPropagation());
 $('pick').addEventListener('pointerdown',e=>{if(e.target.id==='pick')$('pick').hidden=true});
@@ -1424,7 +1426,7 @@ addEventListener('keydown',e=>{if(!M||e.target.tagName==='INPUT')return;
   if(e.code==='Escape'&&SEL.mv){mvCancel();return}
   if((SFULL()||(EDIT.tool==='paste'&&SEL.pt))&&!FP.on){const mv={ArrowLeft:[-1,0,0],ArrowRight:[1,0,0],ArrowUp:[0,0,-1],ArrowDown:[0,0,1],PageUp:[0,1,0],PageDown:[0,-1,0]}[e.code];if(mv){e.preventDefault();SEL.tmp=e.shiftKey?10:0;try{selNudge(...mv)}finally{SEL.tmp=0}return}if(e.code==='Delete'||e.code==='Backspace'){e.preventDefault();selDelete();return}}
   if(e.code==='Escape'&&SEL.a&&!FP.on){selClear();return}
-  if(e.code==='Digit1')setTool('break');if(e.code==='Digit2')setTool('place');if(e.code==='Digit3')setTool('pick');if(e.code==='KeyP')openPicker();
+  if(e.code==='Digit5')setTool('paint');if(e.code==='Digit1')setTool('break');if(e.code==='Digit2')setTool('place');if(e.code==='Digit3')setTool('pick');if(e.code==='KeyP')openPicker();
 });
 // Minecraft-style mouse in first person (pointer locked): left = break, right = place, middle = pick
 renderer.domElement.addEventListener('mousedown',e=>{if(!EDIT.on||!FP.on||!locked())return;e.preventDefault();const ndc=new THREE.Vector2(0,0),rc=new THREE.Raycaster();rc.setFromCamera(ndc,camera);const o=rc.ray.origin.clone().sub(group.position);const st=EDIT.tool==='select'&&(e.button===0||e.button===2)||EDIT.tool==='paste'&&e.button===0;editAt(o,rc.ray.direction,st?EDIT.tool:e.button===0?'break':e.button===2?'place':'pick',e.button)});
@@ -1886,6 +1888,36 @@ let selPT=0;function selPreview(){clearTimeout(selPT);selPT=setTimeout(()=>{cons
   if(!SEL.mv&&vol>3e6){const cv=$('selcv');cv.getContext('2d').clearRect(0,0,cv.width,cv.height);$('seli').textContent='Zu groß für die Vorschau';return}
   const c=SEL.mv?SEL.mv.clip:readBox(r,SEL.mask);const n=drawIso($('selcv'),c);$('seli').textContent=c.sx+' × '+c.sy+' × '+c.sz+' · '+fmt(n)+' Blöcke'+(SEL.mv?' · Vorschau':'')},120)}
 
+
+/* paint tool: stroke over blocks to recolour them with the chosen block (one undo step per stroke) */
+const PAINT={r:+(localStorage.getItem('litv-brush')||0),st:null,saved:null};
+function paintCtl(on){
+  if(on&&!PAINT.saved){PAINT.saved={L:controls.mouseButtons.LEFT,R:controls.mouseButtons.RIGHT,one:controls.touches.ONE,two:controls.touches.TWO};
+    controls.mouseButtons.LEFT=null;controls.mouseButtons.RIGHT=THREE.MOUSE.ROTATE;controls.touches.ONE=null;controls.touches.TWO=THREE.TOUCH.DOLLY_ROTATE}
+  else if(!on&&PAINT.saved){const S=PAINT.saved;controls.mouseButtons.LEFT=S.L;controls.mouseButtons.RIGHT=S.R;controls.touches.ONE=S.one;controls.touches.TWO=S.two;PAINT.saved=null;paintEnd()}
+  for(const b of document.querySelectorAll('#brush button'))b.classList.toggle('on',+b.dataset.r===PAINT.r);
+}
+for(const b of document.querySelectorAll('#brush button'))b.onclick=()=>{PAINT.r=+b.dataset.r;localStorage.setItem('litv-brush',PAINT.r);paintCtl(EDIT.tool==='paint')};
+function paintAt(e){
+  const ndc=new THREE.Vector2(e.clientX/innerWidth*2-1,-(e.clientY/innerHeight)*2+1),rc=new THREE.Raycaster();rc.setFromCamera(ndc,camera);
+  const hit=dda(rc.ray.origin.clone().sub(group.position),rc.ray.direction);if(!hit)return;
+  const r=PAINT.r,cur=EDIT.cur,vol=M.vol,o=OpBuf(32),key=hit[0]+','+hit[1]+','+hit[2];if(PAINT.st.last===key)return;PAINT.st.last=key;
+  for(let dy=-r;dy<=r;dy++)for(let dz=-r;dz<=r;dz++)for(let dx=-r;dx<=r;dx++){if(dx*dx+dy*dy+dz*dz>r*r+r)continue;const x=hit[0]+dx,y=hit[1]+dy,z=hit[2]+dz;
+    if(x<0||y<0||z<0||x>=M.SX||y>=M.SY||z>=M.SZ)continue;const i=IDX(x,y,z),v=vol[i];if(!v||M.pal[v].air||v===cur)continue;opPush(o,i,cur)}
+  if(o.n&&applyBuf(o,false))PAINT.st.recs.push(applyBuf.rec);
+}
+function paintEnd(){const st=PAINT.st;if(!st)return;PAINT.st=null;if(!st.recs.length)return;let n=0;for(const r of st.recs)n+=r.n;
+  const I=new Int32Array(n),A=new Uint16Array(n),B=new Uint16Array(n);let k=0;for(const r of st.recs){I.set(r.I,k);A.set(r.A,k);B.set(r.B,k);k+=r.n}
+  pushUndo({I,A,B,n});editUI();toast(fmt(n)+' Blöcke bemalt')}
+renderer.domElement.addEventListener('pointerdown',e=>{
+  if(!M||!EDIT.on||EDIT.tool!=='paint'||FP.on&&locked())return;
+  if(PAINT.st){if(e.pointerId!==PAINT.st.id)paintEnd();return}// second finger: stop painting, the two fingers turn/zoom the view
+  if(e.pointerType==='mouse'&&e.button!==0)return;if(!e.isPrimary)return;
+  if(!EDIT.cur||M.pal[EDIT.cur].air){openPicker();return}
+  PAINT.st={id:e.pointerId,recs:[],last:null};try{renderer.domElement.setPointerCapture(e.pointerId)}catch(_){}paintAt(e);
+});
+renderer.domElement.addEventListener('pointermove',e=>{if(PAINT.st&&e.pointerId===PAINT.st.id){const evs=e.getCoalescedEvents?e.getCoalescedEvents():[e];for(const ev of evs.length?evs:[e])paintAt(ev)}});
+for(const ev of ['pointerup','pointercancel'])renderer.domElement.addEventListener(ev,e=>{if(PAINT.st&&e.pointerId===PAINT.st.id)paintEnd()});
 /* tap to inspect: voxel DDA */
 let down=null;
 renderer.domElement.addEventListener('pointerdown',e=>{down={x:e.clientX,y:e.clientY,t:performance.now(),id:e.pointerId,multi:down&&down.id!==e.pointerId}});
