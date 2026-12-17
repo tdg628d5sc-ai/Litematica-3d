@@ -1826,7 +1826,7 @@ addEventListener('pointerdown',e=>{
   if(mvRAF)mvDraw();dragLift(t);GIZ.drag.dg=DRAG.g;GIZ.drag.dg0=DRAG.g&&DRAG.g.position.clone();
 },true);
 addEventListener('pointermove',e=>{
-  if(!GIZ.drag){if(GIZ.g&&e.pointerType==='mouse'&&!e.buttons){const a=gizPick(e);if(a!==GIZ.hover){gizHighlight(a);renderer.domElement.style.cursor=a?'grab':''}}return}
+  if(!GIZ.drag){if(GIZ.g&&(e.pointerType==='mouse'||e.pointerType==='pen')&&!e.buttons){const a=gizPick(e);if(a!==GIZ.hover){gizHighlight(a);renderer.domElement.style.cursor=a?'grab':''}}return}
   const D=GIZ.drag;if(e.pointerId!==D.id)return;e.stopPropagation();const p=gizParam(e,D.axis);if(!p)return;
   if(D.axis==='rotY'||D.axis==='rotV'){let a=p[0]-D.p0[0];while(a>Math.PI)a-=2*Math.PI;while(a<-Math.PI)a+=2*Math.PI;D.acc=(D.acc||0)+a;D.p0=p;
     let deg=Math.round(D.acc*180/Math.PI);const sn=Math.round(deg/15)*15;if(Math.abs(deg-sn)<=4||e.shiftKey)deg=sn;D.deg=deg;D.ax=D.axis==='rotY'?'y':GIZ.vax;
@@ -1893,7 +1893,7 @@ let selPT=0;function selPreview(){clearTimeout(selPT);selPT=setTimeout(()=>{cons
 const PAINT={r:+(localStorage.getItem('litv-brush')||0),st:null,saved:null};
 function paintCtl(on){
   if(on&&!PAINT.saved){PAINT.saved={L:controls.mouseButtons.LEFT,R:controls.mouseButtons.RIGHT,one:controls.touches.ONE,two:controls.touches.TWO};
-    controls.mouseButtons.LEFT=null;controls.mouseButtons.RIGHT=THREE.MOUSE.ROTATE;controls.touches.ONE=null;controls.touches.TWO=THREE.TOUCH.DOLLY_ROTATE}
+    controls.mouseButtons.LEFT=null;controls.mouseButtons.RIGHT=THREE.MOUSE.ROTATE;controls.touches.ONE=PEN.on?THREE.TOUCH.ROTATE:null;controls.touches.TWO=PEN.on?THREE.TOUCH.DOLLY_PAN:THREE.TOUCH.DOLLY_ROTATE}
   else if(!on&&PAINT.saved){const S=PAINT.saved;controls.mouseButtons.LEFT=S.L;controls.mouseButtons.RIGHT=S.R;controls.touches.ONE=S.one;controls.touches.TWO=S.two;PAINT.saved=null;paintEnd()}
   for(const b of document.querySelectorAll('#brush button[data-r]'))b.classList.toggle('on',+b.dataset.r===PAINT.r);$('tPickP').classList.toggle('on',EDIT.tool==='pick');
 }
@@ -1910,10 +1910,11 @@ function mixOpenAdd(){MIX.adding=true;MIX.keepCur=EDIT.cur;openPicker()}
 function mixReady(){return MIX.items.some(o=>o.w>0)}
 async function mixResolve(){const ids=[],cum=[];let t=0;for(const o of MIX.items){if(!(o.w>0))continue;const id=await addState(o.name,o.props||{});t+=o.w;ids.push(id);cum.push(t)}return{ids,cum,t}}
 let mixRes=null,mixResM=null,mixResV=0;MIX.ver=0;
+function mixPrep(){const v=MIX.ver,m=M;mixResolve().then(r=>{if(MIX.ver===v&&M===m){mixRes=r;mixResM=m;mixResV=v}})}
 function mixAt(hit){
   if(!mixRes||mixResM!==M||mixResV!==MIX.ver){if(!PAINT.st.wait){PAINT.st.wait=1;const st=PAINT.st;mixResolve().then(r=>{mixRes=r;mixResM=M;mixResV=MIX.ver;st.wait=0;if(PAINT.st===st){st.last=null;mixAt(hit)}})}return}
   const {ids,cum,t}=mixRes;if(!ids.length)return;
-  const vol=M.vol,o=OpBuf(256),D=MIX.size,lo=-Math.floor((D-1)/2),hi=lo+D-1,c=(D-1)/2+lo,R2=(D/2)*(D/2),done=PAINT.st.done,ball=MIX.shape==='ball',soft=MIX.soft,seed=PAINT.st.seed|0;
+  const vol=M.vol,o=OpBuf(256),D=Math.max(1,Math.min(41,Math.round(MIX.size*prF()))),lo=-Math.floor((D-1)/2),hi=lo+D-1,c=(D-1)/2+lo,R2=(D/2)*(D/2),done=PAINT.st.done,ball=MIX.shape==='ball',soft=MIX.soft,seed=PAINT.st.seed|0;
   for(let dy=lo;dy<=hi;dy++)for(let dz=lo;dz<=hi;dz++)for(let dx=lo;dx<=hi;dx++){
     const a=dx-c,b=dy-c,e=dz-c,q=a*a+b*b+e*e;if(ball&&D>2&&q>R2)continue;
     const x=hit[0]+dx,y=hit[1]+dy,z=hit[2]+dz;if(x<0||y<0||z<0||x>=M.SX||y>=M.SY||z>=M.SZ)continue;
@@ -1930,12 +1931,12 @@ function mixUI(){
   MIX.items.forEach((o,j)=>{const r=document.createElement('div');r.className='mrow';const sw=document.createElement('span');sw.className='sw';sw.style.cssText='background:url('+swatch(o.name)+') center/cover;image-rendering:pixelated';
     const n=document.createElement('span');n.className='mn';n.textContent=pretty(o.name);n.title=stateKey(o.name,o.props||{});
     const inp=document.createElement('input');inp.type='number';inp.min=0;inp.max=100;inp.inputMode='numeric';inp.value=o.w;inp.title='Anteil in %';
-    inp.oninput=()=>{o.w=Math.max(0,Math.min(100,+inp.value||0));MIX.ver++;mixSave();mixSum()};inp.onkeydown=e=>{e.stopPropagation();if(e.key==='Enter')inp.blur()};
+    inp.oninput=()=>{o.w=Math.max(0,Math.min(100,+inp.value||0));MIX.ver++;mixSave();mixSum();mixPrep()};inp.onkeydown=e=>{e.stopPropagation();if(e.key==='Enter')inp.blur()};
     const pc=document.createElement('span');pc.className='pc';pc.textContent='%';
     const x=document.createElement('button');x.textContent='✕';x.title='Entfernen';x.onclick=()=>{MIX.items.splice(j,1);MIX.ver++;mixSave();mixUI()};
     r.append(sw,n,inp,pc,x);L.append(r)});
   if(!MIX.items.length){const p=document.createElement('div');p.className='mn';p.style.cssText='font-size:13px;color:var(--soft)';p.textContent='Noch keine Blöcke. Füge mindestens einen hinzu.';L.append(p)}
-  mixSum();MIX.ver++;
+  mixSum();MIX.ver++;mixPrep();
   const S=$('mixSw');S.replaceChildren(...MIX.items.slice(0,4).map(o=>{const e=document.createElement('span');e.className='sw';e.style.cssText='background:url('+swatch(o.name)+') center/cover;image-rendering:pixelated';return e}));
   $('mixN').textContent=MIX.items.length?MIX.items.length+(MIX.items.length===1?' Block':' Blöcke'):'Mischung';
   $('mixR').value=$('mixRn').value=MIX.size;for(const b of document.querySelectorAll('#mixShape button'))b.classList.toggle('on',b.dataset.s===MIX.shape);$('mixSoft').classList.toggle('on',MIX.soft);
@@ -1960,7 +1961,7 @@ async function terrStoneId(){if(terrStoneM!==M){terrStoneM=M;terrStone=await add
 function terrAt(hit){
   if(!M)return;terrPal();if(terrStoneM!==M){terrStoneId().then(()=>{if(PAINT.st)terrAt(hit)});return}
   const st=PAINT.st;if(!st)return;if(!st.acc)st.acc=new Map();
-  const V=M.vol,R=TERR.size/2,ri=Math.ceil(R),cx=hit[0],cz=hit[2],mode=TERR.mode,rate=TERR.str*0.15,T=TERR.T,air=v=>!v||M.pal[v].air;
+  const V=M.vol,R=TERR.size/2,ri=Math.ceil(R),cx=hit[0],cz=hit[2],mode=TERR.mode,rate=TERR.str*0.15*prF(),T=TERR.T,air=v=>!v||M.pal[v].air;
   const W=2*ri+3,HM=new Int32Array(W*W).fill(-1),at=(x,z)=>{const a=x-cx+ri+1,b=z-cz+ri+1;return a<0||b<0||a>=W||b>=W?-1:HM[b*W+a]};
   for(let dz=-ri-1;dz<=ri+1;dz++)for(let dx=-ri-1;dx<=ri+1;dx++){const x=cx+dx,z=cz+dz;if(x<0||z<0||x>=M.SX||z>=M.SZ)continue;HM[(dz+ri+1)*W+dx+ri+1]=terrTop(x,z,hit[1])}
   const ht=v=>v>=0?v:v<=-2?-2-v:-1;// height incl. water surfaces, for the slope rule
@@ -2056,13 +2057,16 @@ for(const b of document.querySelectorAll('#terrMode button'))b.onclick=()=>{TERR
 const terSetR=v=>{let n=Math.max(3,Math.min(63,Math.round(+v)||3));TERR.size=n;localStorage.setItem('litv-tsize',n);terrUI()};
 $('terR').oninput=e=>terSetR(e.target.value);$('terRn').onchange=e=>terSetR(e.target.value);$('terRn').onkeydown=e=>{e.stopPropagation();if(e.key==='Enter')e.target.blur()};
 $('terS').oninput=e=>{TERR.str=+e.target.value;localStorage.setItem('litv-tstr',TERR.str);terrUI()};
-function paintAt(e){
+const PEN={on:false};const prF=()=>PAINT.st&&PAINT.st.pen?.35+1.3*Math.max(0,Math.min(1,PAINT.st.pr)):1;
+addEventListener('pointerdown',e=>{if(e.pointerType!=='pen'||PEN.on)return;PEN.on=true;if(PAINT.saved){controls.touches.ONE=THREE.TOUCH.ROTATE;controls.touches.TWO=THREE.TOUCH.DOLLY_PAN}
+  toast('Apple Pencil erkannt: Der Stift malt, mit dem Finger drehst du die Ansicht. Fester drücken = größerer Pinsel.')},true);
+function paintAt(e){if(PAINT.st&&e.pointerType==='pen'){PAINT.st.pen=1;PAINT.st.pr=e.pressure||.5}
   const ndc=new THREE.Vector2(e.clientX/innerWidth*2-1,-(e.clientY/innerHeight)*2+1),rc=new THREE.Raycaster();rc.setFromCamera(ndc,camera);
   const hit=dda(rc.ray.origin.clone().sub(group.position),rc.ray.direction);if(!hit)return;
   if(EDIT.tool==='terrain'){PAINT.st.hit=hit;if(!PAINT.st.tm){PAINT.st.tm=setInterval(()=>{if(PAINT.st&&PAINT.st.hit)terrAt(PAINT.st.hit)},90)}const k=hit[0]+','+hit[2];if(PAINT.st.last!==k){PAINT.st.last=k;terrAt(hit)}return}
   const vol=M.vol,key=hit[0]+','+hit[1]+','+hit[2];if(PAINT.st.last===key)return;PAINT.st.last=key;
   if(EDIT.tool==='mix'){mixAt(hit);return}
-  const r=PAINT.r,cur=EDIT.cur,o=OpBuf(32);
+  const r=Math.round(PAINT.r*prF()),cur=EDIT.cur,o=OpBuf(32);
   for(let dy=-r;dy<=r;dy++)for(let dz=-r;dz<=r;dz++)for(let dx=-r;dx<=r;dx++){if(dx*dx+dy*dy+dz*dz>r*r+r)continue;const x=hit[0]+dx,y=hit[1]+dy,z=hit[2]+dz;
     if(x<0||y<0||z<0||x>=M.SX||y>=M.SY||z>=M.SZ)continue;const i=IDX(x,y,z),v=vol[i];if(!v||M.pal[v].air||v===cur)continue;opPush(o,i,cur)}
   if(o.n&&applyBuf(o,false))PAINT.st.recs.push(applyBuf.rec);
@@ -2073,7 +2077,8 @@ function paintEnd(){const st=PAINT.st;if(!st)return;PAINT.st=null;if(st.tm)clear
 renderer.domElement.addEventListener('pointerdown',e=>{
   if(!M||!EDIT.on||(EDIT.tool!=='paint'&&EDIT.tool!=='mix'&&EDIT.tool!=='terrain')||FP.on&&locked())return;
   if(PAINT.st){if(e.pointerId!==PAINT.st.id)paintEnd();return}// second finger: stop painting, the two fingers turn/zoom the view
-  if(e.pointerType==='mouse'&&e.button!==0)return;if(!e.isPrimary)return;
+  if(e.pointerType==='mouse'&&e.button!==0)return;if(PEN.on&&e.pointerType==='touch')return;// with Apple Pencil: pencil draws, fingers move the view
+  if(!e.isPrimary&&e.pointerType!=='pen')return;
   if(EDIT.tool==='terrain'){}else if(EDIT.tool==='mix'){if(!mixReady()){mixOpenAdd();return}}else if(!EDIT.cur||M.pal[EDIT.cur].air){openPicker();return}
   PAINT.st={id:e.pointerId,recs:[],last:null,done:EDIT.tool==='mix'?new Set():null,seed:(Math.random()*4294967296)>>>0};try{renderer.domElement.setPointerCapture(e.pointerId)}catch(_){}paintAt(e);
 });
