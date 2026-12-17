@@ -157,7 +157,7 @@ body.edit #hint{bottom:calc(env(safe-area-inset-bottom) + 96px)}
 #eCur .sw{width:32px;height:32px;border-radius:7px;flex:none;background:rgba(255,255,255,.1)}
 #eCurN{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #ebar button:disabled{opacity:.35;cursor:default}
-body:not(.paintt) #ebar .ponly{display:none}body:not(.mixt) #ebar .xonly{display:none}body.mixt #ebar .bseg,body.mixt #eCur{display:none}body.edit.mixt:not(.mixhide) #mixc{display:flex}#mixc{width:270px;border-radius:var(--r);padding:10px 12px 12px;display:none;flex-direction:column;gap:6px}#mixc .chd{display:flex;justify-content:space-between;align-items:baseline}#mixSum{font-size:12px;color:var(--soft)}.mrow{display:flex;align-items:center;gap:8px}.mrow .sw{width:30px;height:30px;flex:none;border-radius:6px}.mrow .mn{flex:1;min-width:0;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mrow input{width:58px;min-height:34px;text-align:right;font:inherit;font-size:16px;color:inherit;background:rgba(0,0,0,.3);border:1px solid rgba(255,255,255,.15);border-radius:8px;padding:0 6px}.mrow .pc{font-size:12px;color:var(--soft)}.mrow button{min-width:34px;min-height:34px;padding:0;border-radius:8px}#mixc .pk{min-height:40px;justify-content:center}#mixc .pk.on{background:var(--acc);color:var(--accInk)}#mixSw{display:inline-flex}#mixSw .sw{width:22px;height:22px;border-radius:5px;margin-right:-6px;box-shadow:0 0 0 2px rgba(16,22,30,.9)}#mixSw .sw:last-child{margin-right:6px}.mixr{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--soft)}.mixr input[type=range]{width:110px}.mixr input[type=number]{width:52px;min-height:34px;font:inherit;font-size:16px;color:inherit;background:rgba(0,0,0,.3);border:1px solid rgba(255,255,255,.15);border-radius:8px;padding:0 6px}body.paintt #ebar .bseg{display:none}body.bldt #ebar .monly{display:none}body:not(.bldt) #ebar .bonly{display:none}
+body:not(.paintt) #ebar .ponly{display:none}body:not(.mixt) #ebar .xonly{display:none}body:not(.terrt) #ebar .tonly{display:none}body.terrt #ebar .bseg,body.terrt #eCur{display:none}#terSn{min-width:1.5em;color:var(--txt,#fff)}body.mixt #ebar .bseg,body.mixt #eCur{display:none}body.edit.mixt:not(.mixhide) #mixc{display:flex}#mixc{width:270px;border-radius:var(--r);padding:10px 12px 12px;display:none;flex-direction:column;gap:6px}#mixc .chd{display:flex;justify-content:space-between;align-items:baseline}#mixSum{font-size:12px;color:var(--soft)}.mrow{display:flex;align-items:center;gap:8px}.mrow .sw{width:30px;height:30px;flex:none;border-radius:6px}.mrow .mn{flex:1;min-width:0;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mrow input{width:58px;min-height:34px;text-align:right;font:inherit;font-size:16px;color:inherit;background:rgba(0,0,0,.3);border:1px solid rgba(255,255,255,.15);border-radius:8px;padding:0 6px}.mrow .pc{font-size:12px;color:var(--soft)}.mrow button{min-width:34px;min-height:34px;padding:0;border-radius:8px}#mixc .pk{min-height:40px;justify-content:center}#mixc .pk.on{background:var(--acc);color:var(--accInk)}#mixSw{display:inline-flex}#mixSw .sw{width:22px;height:22px;border-radius:5px;margin-right:-6px;box-shadow:0 0 0 2px rgba(16,22,30,.9)}#mixSw .sw:last-child{margin-right:6px}.mixr{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--soft)}.mixr input[type=range]{width:110px}.mixr input[type=number]{width:52px;min-height:34px;font:inherit;font-size:16px;color:inherit;background:rgba(0,0,0,.3);border:1px solid rgba(255,255,255,.15);border-radius:8px;padding:0 6px}body.paintt #ebar .bseg{display:none}body.bldt #ebar .monly{display:none}body:not(.bldt) #ebar .bonly{display:none}
 #eBack{width:40px}
 body.fp #ebar{bottom:auto;top:calc(env(safe-area-inset-top) + 70px)}
 body.fp.edit:not(.desk) #fpHelp{display:none}
@@ -327,7 +327,7 @@ body.fly #spd{display:flex}
   <button class="ib bonly" id="eBack" title="Zurück zum Bearbeiten-Menü" aria-label="Zurück"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
   <div class="seg bonly bseg"><button id="tBreak" title="Abbauen (1)"><svg viewBox="0 0 24 24"><path d="M14 4l6 6M4 20l9-9M11 6l7 7-3 3-7-7z"/></svg>Abbauen</button><button id="tPlace" title="Setzen (2)"><svg viewBox="0 0 24 24"><path d="M12 2.5l8.5 4.8v9.4L12 21.5l-8.5-4.8V7.3z"/><path d="M12 8v8M8 12h8"/></svg>Setzen</button><button id="tPick" title="Pipette (3)"><svg viewBox="0 0 24 24"><path d="M14.5 4.5l5 5M17 7l-9.5 9.5L5 19l2.5-2.5L17 7z"/></svg>Pipette</button></div>
   <div class="seg ponly" id="brush" title="Pinselgröße"><button id="tPickP" class="pp2" title="Pipette: Block aus der Welt übernehmen"><svg viewBox="0 0 24 24"><path d="M14.5 4.5l5 5M17 7l-9.5 9.5L5 19l2.5-2.5L17 7z"/></svg>Pipette</button><button data-r="0">1</button><button data-r="1">3</button><button data-r="2">5</button></div>
-  <div class="seg xonly" id="mixbar"><button id="mixBtn" class="pp2" title="Blockmischung bearbeiten"><span id="mixSw"></span><span id="mixN">Mischung</span></button></div><label class="xonly mixr" title="Pinselgröße (Durchmesser in Blöcken)">Größe <input id="mixR" type="range" min="1" max="31" step="1"><input id="mixRn" type="number" min="1" max="31" inputmode="numeric"></label><div class="seg xonly" id="mixShape"><button data-s="ball" title="Kugel">Kugel</button><button data-s="cube" title="Würfel">Würfel</button></div><div class="seg xonly"><button id="mixSoft" title="Weicher Rand: zum Rand hin bleiben immer mehr der vorhandenen Blöcke stehen, so entsteht ein Übergang zur Umgebung">Weicher Rand</button></div><div class="seg monly"><button id="tBuild" title="Bauen: Abbauen, Setzen, Pipette (1/2/3)"><svg viewBox="0 0 24 24"><path d="M12 2.5l8.5 4.8v9.4L12 21.5l-8.5-4.8V7.3z"/><path d="M3.5 7.3L12 12l8.5-4.7M12 12v9.5"/></svg>Bauen</button><button id="tPaint" title="Malen (5): Block wählen, dann über Blöcke streichen"><svg viewBox="0 0 24 24"><path d="M4 20c2.5 0 4-1.5 4-3.5a2.5 2.5 0 0 0-5 0c0 1-.5 2-1 3.5z"/><path d="M9.5 14.5L20 4M8 13l3 3"/></svg>Malen</button><button id="tMix" title="Pinsel (6): mehrere Blöcke mit Prozent mischen"><svg viewBox="0 0 24 24"><path d="M18.5 3.5l2 2-9 9-2.5.5.5-2.5z"/><path d="M8.5 14.5c-2 0-3.5 1.5-3.5 3.5 0 1-.5 2-1.5 2.5 3 1 6.5 0 6.5-3.5"/></svg>Pinsel</button><button id="tSel" title="Auswahl (4)"><svg viewBox="0 0 24 24"><path d="M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4"/></svg>Auswahl</button></div>
+  <div class="seg xonly" id="mixbar"><button id="mixBtn" class="pp2" title="Blockmischung bearbeiten"><span id="mixSw"></span><span id="mixN">Mischung</span></button></div><label class="xonly mixr" title="Pinselgröße (Durchmesser in Blöcken)">Größe <input id="mixR" type="range" min="1" max="31" step="1"><input id="mixRn" type="number" min="1" max="31" inputmode="numeric"></label><div class="seg xonly" id="mixShape"><button data-s="ball" title="Kugel">Kugel</button><button data-s="cube" title="Würfel">Würfel</button></div><div class="seg xonly"><button id="mixSoft" title="Weicher Rand: zum Rand hin bleiben immer mehr der vorhandenen Blöcke stehen, so entsteht ein Übergang zur Umgebung">Weicher Rand</button></div><div class="seg tonly" id="terrMode"><button data-m="up" title="Anheben">▲ Anheben</button><button data-m="down" title="Absenken">▼ Absenken</button><button data-m="smooth" title="Glätten">≈ Glätten</button></div><label class="tonly mixr" title="Größe des Bereichs (Durchmesser)">Größe <input id="terR" type="range" min="3" max="63" step="2"><input id="terRn" type="number" min="3" max="63" inputmode="numeric"></label><label class="tonly mixr" title="Stärke: wie schnell das Gelände wächst">Stärke <input id="terS" type="range" min="1" max="10" step="1"><span id="terSn"></span></label><div class="seg monly"><button id="tBuild" title="Bauen: Abbauen, Setzen, Pipette (1/2/3)"><svg viewBox="0 0 24 24"><path d="M12 2.5l8.5 4.8v9.4L12 21.5l-8.5-4.8V7.3z"/><path d="M3.5 7.3L12 12l8.5-4.7M12 12v9.5"/></svg>Bauen</button><button id="tPaint" title="Malen (5): Block wählen, dann über Blöcke streichen"><svg viewBox="0 0 24 24"><path d="M4 20c2.5 0 4-1.5 4-3.5a2.5 2.5 0 0 0-5 0c0 1-.5 2-1 3.5z"/><path d="M9.5 14.5L20 4M8 13l3 3"/></svg>Malen</button><button id="tMix" title="Pinsel (6): mehrere Blöcke mit Prozent mischen"><svg viewBox="0 0 24 24"><path d="M18.5 3.5l2 2-9 9-2.5.5.5-2.5z"/><path d="M8.5 14.5c-2 0-3.5 1.5-3.5 3.5 0 1-.5 2-1.5 2.5 3 1 6.5 0 6.5-3.5"/></svg>Pinsel</button><button id="tTerr" title="Gelände (7): Landschaft anheben, absenken, glätten"><svg viewBox="0 0 24 24"><path d="M2.5 19.5l6-9 3.5 5 2.5-3.5 7 7.5z"/><path d="M7 13l1.5-2.5 1.5 2"/></svg>Gelände</button><button id="tSel" title="Auswahl (4)"><svg viewBox="0 0 24 24"><path d="M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4"/></svg>Auswahl</button></div>
   <button id="eCur" class="bonly" title="Block wählen (P)"><span class="sw" id="eCurSw"></span><span id="eCurN">Block wählen</span></button>
   <button class="ib" id="eUndo" aria-label="Rückgängig" title="Rückgängig (Strg+Z)"><svg viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button>
   <button class="ib" id="eRedo" aria-label="Wiederholen" title="Wiederholen (Strg+Y)"><svg viewBox="0 0 24 24"><path d="M15 14l5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/></svg></button>
@@ -1289,7 +1289,7 @@ function editAt(o,d,tool,btn){
   if(tool==='break'){if(hit){setBlock(hit[0],hit[1],hit[2],0);flash(hit[0],hit[1],hit[2])}return}
   if(tool==='select'){if(SEL.mv)mvCancel();if(SEL.shape==='obj'){if(hit)objSelect(hit);return}if(SEL.shape!=='free'){const p=hit?adjOf(hit):airPoint(o,d);if(!p)return;SEL.anchor=p;shapeApply();return}SEL.mask=null;SEL.anchor=null;const p=hit?[hit[0],hit[1],hit[2]]:airPoint(o,d);if(!p)return;if(btn===0)SEL.a=p;else if(btn===2)SEL.b=p;else if(!SEL.a||SEL.b){SEL.a=p;SEL.b=null}else SEL.b=p;SEL.ok=false;selDraw();return}
   if(tool==='paste'){const t=hit?adjOf(hit):airPoint(o,d);if(!t)return;const c=SEL.clip;SEL.pt=[t[0]-Math.floor((c.sx-1)/2),t[1],t[2]-Math.floor((c.sz-1)/2)];ghostDraw();toast('Position gewählt. Jetzt Strg+V oder „Hier einfügen“ drücken.');return}
-  if(tool==='paint'||tool==='mix')return;
+  if(tool==='paint'||tool==='mix'||tool==='terrain')return;
   if(tool==='pick'){if(hit&&EDIT.prevTool==='mix'){mixAddIdx(hit[3]);setTool('mix');flash(hit[0],hit[1],hit[2]);return}if(hit){EDIT.cur=hit[3];setTool(EDIT.prevTool==='paint'?'paint':'place');editUI();toast('Ausgewählt: '+stateLabel(M.pal[hit[3]]))}return}
   if(!EDIT.cur){openPicker();return}
   let t=null;
@@ -1301,7 +1301,7 @@ function editAt(o,d,tool,btn){
   if(FP.on&&!FP.spec){const p=FP.pos;if(x+1>p.x-.3&&x<p.x+.3&&z+1>p.z-.3&&z<p.z+.3&&y+1>p.y&&y<p.y+1.8&&M.pal[EDIT.cur].solid)return}
   setBlock(x,y,z,EDIT.cur);flash(x,y,z);
 }
-function setTool(t){if(t==='pick'&&EDIT.tool!=='pick')EDIT.prevTool=EDIT.tool;EDIT.tool=t;document.body.classList.toggle('bldt',['break','place','pick','paint'].includes(t));document.body.classList.toggle('bldt',['break','place','pick','paint','mix'].includes(t)||false);document.body.classList.toggle('paintt',t==='paint'||t==='pick'&&EDIT.prevTool==='paint');document.body.classList.toggle('mixt',t==='mix'||t==='pick'&&EDIT.prevTool==='mix');paintCtl(t==='paint'||t==='pick'||t==='mix');if(t==='mix')mixUI();if(t!=='paste'&&SEL.pt!==undefined&&(SEL.pt||SEL.ghost)){SEL.pt=null;ghostDraw()}for(const [id,v] of [['tBreak','break'],['tPlace','place'],['tPaint','paint'],['tMix','mix'],['tPick','pick'],['tSel','select']])$(id).classList.toggle('on',v===t||(v==='select'&&t==='paste'));if(t!=='select'&&t!=='paste'&&SEL.a&&!SEL.b)selClear();selUI();gizUpdate()}
+function setTool(t){if(t==='pick'&&EDIT.tool!=='pick')EDIT.prevTool=EDIT.tool;EDIT.tool=t;document.body.classList.toggle('bldt',['break','place','pick','paint'].includes(t));document.body.classList.toggle('bldt',['break','place','pick','paint','mix'].includes(t)||false);document.body.classList.toggle('paintt',t==='paint'||t==='pick'&&EDIT.prevTool==='paint');document.body.classList.toggle('mixt',t==='mix'||t==='pick'&&EDIT.prevTool==='mix');document.body.classList.toggle('terrt',t==='terrain');if(t==='terrain')document.body.classList.add('bldt');paintCtl(t==='paint'||t==='pick'||t==='mix'||t==='terrain');if(t==='terrain')terrUI();if(t==='mix')mixUI();if(t!=='paste'&&SEL.pt!==undefined&&(SEL.pt||SEL.ghost)){SEL.pt=null;ghostDraw()}for(const [id,v] of [['tBreak','break'],['tPlace','place'],['tPaint','paint'],['tMix','mix'],['tTerr','terrain'],['tPick','pick'],['tSel','select']])$(id).classList.toggle('on',v===t||(v==='select'&&t==='paste'));if(t!=='select'&&t!=='paste'&&SEL.a&&!SEL.b)selClear();selUI();gizUpdate()}
 function editUI(){
   if(!M)return;const P=M.pal[EDIT.cur];
   $('eCurSw').style.cssText=EDIT.cur?'background:url('+swatch(P.name)+') center/cover;image-rendering:pixelated':'';
@@ -1406,7 +1406,7 @@ for(const b of document.querySelectorAll('#shapes button'))b.onclick=()=>{SEL.sh
 for(const [id,ix] of [['shW',0],['shH',1],['shD',2]]){const el=$(id);el.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter')el.blur()});el.addEventListener('change',()=>{let v=Math.round(+el.value)||1;v=Math.max(1,Math.min(128,v));SEL.size[ix]=v;shapeSave();shapeApply();shapeUI()})}
 $('shHollow').onchange=()=>{SEL.hollow=$('shHollow').checked;shapeSave();shapeApply()};
 {const el=$('sStep');el.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter')el.blur()});el.addEventListener('change',()=>{SEL.step=Math.max(1,Math.min(128,Math.round(+el.value)||1));selUI()})}
-$('tBuild').onclick=()=>setTool('place');$('eBack').onclick=()=>setTool('none');$('tBreak').onclick=()=>setTool('break');$('tPlace').onclick=()=>setTool('place');$('tPick').onclick=()=>setTool('pick');$('tPickP').onclick=()=>{if(EDIT.tool==='pick'){setTool('paint');return}setTool('pick');toast('Tippe auf einen Block, um ihn zum Malen zu übernehmen.')};$('tPaint').onclick=()=>{setTool('paint');if(!EDIT.cur)openPicker()};$('tMix').onclick=()=>{setTool('mix');if(!MIX.items.length)mixOpenAdd()};
+$('tBuild').onclick=()=>setTool('place');$('eBack').onclick=()=>setTool('none');$('tBreak').onclick=()=>setTool('break');$('tPlace').onclick=()=>setTool('place');$('tPick').onclick=()=>setTool('pick');$('tPickP').onclick=()=>{if(EDIT.tool==='pick'){setTool('paint');return}setTool('pick');toast('Tippe auf einen Block, um ihn zum Malen zu übernehmen.')};$('tPaint').onclick=()=>{setTool('paint');if(!EDIT.cur)openPicker()};$('tTerr').onclick=()=>setTool('terrain');$('tMix').onclick=()=>{setTool('mix');if(!MIX.items.length)mixOpenAdd()};
 $('eCur').onclick=openPicker;$('eUndo').onclick=undo;$('eRedo').onclick=redo;$('eSave').onclick=saveFile;$('eDone').onclick=()=>setEdit(false);
 $('pClose').onclick=()=>$('pick').hidden=true;$('pq').addEventListener('input',renderPicker);$('pq').addEventListener('keydown',e=>e.stopPropagation());
 $('pick').addEventListener('pointerdown',e=>{if(e.target.id==='pick')$('pick').hidden=true});
@@ -1426,7 +1426,7 @@ addEventListener('keydown',e=>{if(!M||e.target.tagName==='INPUT')return;
   if(e.code==='Escape'&&SEL.mv){mvCancel();return}
   if((SFULL()||(EDIT.tool==='paste'&&SEL.pt))&&!FP.on){const mv={ArrowLeft:[-1,0,0],ArrowRight:[1,0,0],ArrowUp:[0,0,-1],ArrowDown:[0,0,1],PageUp:[0,1,0],PageDown:[0,-1,0]}[e.code];if(mv){e.preventDefault();SEL.tmp=e.shiftKey?10:0;try{selNudge(...mv)}finally{SEL.tmp=0}return}if(e.code==='Delete'||e.code==='Backspace'){e.preventDefault();selDelete();return}}
   if(e.code==='Escape'&&SEL.a&&!FP.on){selClear();return}
-  if(e.code==='Digit5')setTool('paint');if(e.code==='Digit6')setTool('mix');if(e.code==='Digit1')setTool('break');if(e.code==='Digit2')setTool('place');if(e.code==='Digit3')setTool('pick');if(e.code==='KeyP')openPicker();
+  if(e.code==='Digit5')setTool('paint');if(e.code==='Digit6')setTool('mix');if(e.code==='Digit7')setTool('terrain');if(e.code==='Digit1')setTool('break');if(e.code==='Digit2')setTool('place');if(e.code==='Digit3')setTool('pick');if(e.code==='KeyP')openPicker();
 });
 // Minecraft-style mouse in first person (pointer locked): left = break, right = place, middle = pick
 renderer.domElement.addEventListener('mousedown',e=>{if(!EDIT.on||!FP.on||!locked())return;e.preventDefault();const ndc=new THREE.Vector2(0,0),rc=new THREE.Raycaster();rc.setFromCamera(ndc,camera);const o=rc.ray.origin.clone().sub(group.position);const st=EDIT.tool==='select'&&(e.button===0||e.button===2)||EDIT.tool==='paste'&&e.button===0;editAt(o,rc.ray.direction,st?EDIT.tool:e.button===0?'break':e.button===2?'place':'pick',e.button)});
@@ -1948,9 +1948,64 @@ const mixSetR=v=>{MIX.size=Math.max(1,Math.min(31,Math.round(+v)||1));localStora
 $('mixR').oninput=e=>mixSetR(e.target.value);$('mixRn').onchange=e=>mixSetR(e.target.value);$('mixRn').onkeydown=e=>{e.stopPropagation();if(e.key==='Enter')e.target.blur()};
 $('mixSoft').onclick=()=>{MIX.soft=!MIX.soft;localStorage.setItem('litv-mixsoft',MIX.soft?'1':'0');mixUI();toast(MIX.soft?'Weicher Rand an':'Weicher Rand aus')};
 for(const b of document.querySelectorAll('#mixShape button'))b.onclick=()=>{MIX.shape=b.dataset.s;localStorage.setItem('litv-mixs',MIX.shape);mixUI()};
+
+/* Gelände: raise / lower / smooth the landscape with a round soft brush */
+const TERR={mode:localStorage.getItem('litv-tmode')||'up',size:+(localStorage.getItem('litv-tsize')||15),str:+(localStorage.getItem('litv-tstr')||4),pe:null};
+function terrPal(){if(TERR.pe===M.pal)return;TERR.pe=M.pal;const n=M.pal.length,T=new Uint8Array(n),L=new Uint8Array(n);
+  M.pal.forEach((P,i)=>{const k=P.name.replace(/^minecraft:/,'');if(P.air)return;if(RX_TERRAIN.test(k)&&!/^(water|lava|bubble_column|bedrock)$/.test(k))T[i]=1;else if(RX_LOOSE.test(k))L[i]=1});TERR.T=T;TERR.L=L}
+function terrTop(x,z,y0){// surface near y0: terrain height (>=0), or -2-h for a water surface, or -1
+  const T=TERR.T,vol=M.vol;let y1=Math.min(M.SY-1,y0+12);while(y1<M.SY-1&&vol[IDX(x,y1,z)]&&!M.pal[vol[IDX(x,y1,z)]].air)y1++;for(let y=y1;y>=Math.max(0,y0-40);y--){const v=vol[IDX(x,y,z)];if(T[v])return y;if(v&&/water|lava/.test(M.pal[v].name))return -2-y}return -1}
+let terrStone=0,terrStoneM=null;
+async function terrStoneId(){if(terrStoneM!==M){terrStoneM=M;terrStone=await addState('stone',{})}return terrStone}
+function terrAt(hit){
+  if(!M)return;terrPal();if(terrStoneM!==M){terrStoneId().then(()=>{if(PAINT.st)terrAt(hit)});return}
+  const st=PAINT.st;if(!st)return;if(!st.acc)st.acc=new Map();
+  const V=M.vol,R=TERR.size/2,ri=Math.ceil(R),cx=hit[0],cz=hit[2],mode=TERR.mode,rate=TERR.str*0.06,T=TERR.T,air=v=>!v||M.pal[v].air;
+  const W=2*ri+3,HM=new Int32Array(W*W).fill(-1),at=(x,z)=>{const a=x-cx+ri+1,b=z-cz+ri+1;return a<0||b<0||a>=W||b>=W?-1:HM[b*W+a]};
+  for(let dz=-ri-1;dz<=ri+1;dz++)for(let dx=-ri-1;dx<=ri+1;dx++){const x=cx+dx,z=cz+dz;if(x<0||z<0||x>=M.SX||z>=M.SZ)continue;HM[(dz+ri+1)*W+dx+ri+1]=terrTop(x,z,hit[1])}
+  const ht=v=>v>=0?v:v<=-2?-2-v:-1;// height incl. water surfaces, for the slope rule
+  const cols=[];
+  for(let dz=-ri;dz<=ri;dz++)for(let dx=-ri;dx<=ri;dx++){const d=Math.hypot(dx,dz)/R;if(d>1)continue;const x=cx+dx,z=cz+dz,h=at(x,z);if(h<0)continue;
+    const f=Math.pow(1-d*d,1.6);cols.push([x,z,h,f])}
+  if(!cols.length)return;
+  let avg=0;if(mode==='smooth'){let w=0;for(const c of cols){avg+=c[2]*c[3];w+=c[3]}avg/=w}
+  let maxTop=0;const plan=[];
+  for(const [x,z,h,f] of cols){const key=x+','+z;let a=st.acc.get(key)||0;
+    if(mode==='up')a+=rate*f;else if(mode==='down')a-=rate*f;else a+=(avg-h)*rate*f*0.25;
+    let k=a>=1?Math.floor(a):a<=-1?Math.ceil(a):0;if(!k){st.acc.set(key,a);continue}
+    // slope rule: at most 2 blocks higher/lower than the lowest/highest neighbour -> rounded hills, no towers or shafts
+    const N=[ht(at(x+1,z)),ht(at(x-1,z)),ht(at(x,z+1)),ht(at(x,z-1))].filter(v=>v>=0);
+    if(N.length){if(k>0)k=Math.min(k,Math.min(...N)+2-h);else k=Math.max(k,Math.max(...N)-2-h)}
+    if(k>0)k=Math.min(k,3);else k=Math.max(k,-3,-h);
+    // what stands on the ground (flowers, bushes, small things up to 6 high) moves with it
+    let r=0;while(h+1+r<M.SY&&!air(V[IDX(x,h+1+r,z)])&&r<7)r++;
+    if(r>6)k=0;
+    if(k>0){let free=0;while(free<k&&(h+r+1+free>=M.SY||air(V[IDX(x,h+r+1+free,z)])))free++;k=free}
+    if(!k||(k>0)!==(a>0)){st.acc.set(key,Math.max(-1,Math.min(1,a)));continue}
+    st.acc.set(key,a-k);plan.push([x,z,h,k,r]);maxTop=Math.max(maxTop,h+k+r+1)}
+  if(!plan.length)return;
+  if(maxTop>=M.SY){if(!growTo([0,0,0],[0,maxTop+6,0]))return}
+  const o=OpBuf(256),stone=terrStone,M2=M.vol;
+  for(const [x,z,h,k,r] of plan){
+    const top=M2[IDX(x,h,z)],under=h>0&&T[M2[IDX(x,h-1,z)]]?M2[IDX(x,h-1,z)]:top;
+    const sub=/grass_block|podzol|mycelium|moss_block|snow_block/.test(M.pal[top].name)?under:top,deep=/sand/.test(M.pal[sub].name)?sub:stone;
+    const run=[];for(let j=1;j<=r;j++)run.push(M2[IDX(x,h+j,z)]);
+    const nt=h+k,want=new Map();
+    if(k>0)for(let y=h;y<nt;y++)want.set(y,nt-y<=3?(T[sub]?sub:top):deep);
+    else for(let y=nt+1;y<=h+r;y++)want.set(y,0);
+    want.set(nt,top);run.forEach((v,j)=>want.set(nt+1+j,v));
+    for(const [y,v] of want){if(y<0||y>=M.SY)continue;const i=IDX(x,y,z);if(M2[i]!==v)opPush(o,i,v)}}
+  if(o.n&&applyBuf(o,false))st.recs.push(applyBuf.rec);
+}
+function terrUI(){for(const b of document.querySelectorAll('#terrMode button'))b.classList.toggle('on',b.dataset.m===TERR.mode);$('terR').value=$('terRn').value=TERR.size;$('terS').value=TERR.str;$('terSn').textContent=TERR.str}
+for(const b of document.querySelectorAll('#terrMode button'))b.onclick=()=>{TERR.mode=b.dataset.m;localStorage.setItem('litv-tmode',TERR.mode);terrUI()};
+const terSetR=v=>{let n=Math.max(3,Math.min(63,Math.round(+v)||3));TERR.size=n;localStorage.setItem('litv-tsize',n);terrUI()};
+$('terR').oninput=e=>terSetR(e.target.value);$('terRn').onchange=e=>terSetR(e.target.value);$('terRn').onkeydown=e=>{e.stopPropagation();if(e.key==='Enter')e.target.blur()};
+$('terS').oninput=e=>{TERR.str=+e.target.value;localStorage.setItem('litv-tstr',TERR.str);terrUI()};
 function paintAt(e){
   const ndc=new THREE.Vector2(e.clientX/innerWidth*2-1,-(e.clientY/innerHeight)*2+1),rc=new THREE.Raycaster();rc.setFromCamera(ndc,camera);
   const hit=dda(rc.ray.origin.clone().sub(group.position),rc.ray.direction);if(!hit)return;
+  if(EDIT.tool==='terrain'){PAINT.st.hit=hit;if(!PAINT.st.tm){PAINT.st.tm=setInterval(()=>{if(PAINT.st&&PAINT.st.hit)terrAt(PAINT.st.hit)},90)}const k=hit[0]+','+hit[2];if(PAINT.st.last!==k){PAINT.st.last=k;terrAt(hit)}return}
   const vol=M.vol,key=hit[0]+','+hit[1]+','+hit[2];if(PAINT.st.last===key)return;PAINT.st.last=key;
   if(EDIT.tool==='mix'){mixAt(hit);return}
   const r=PAINT.r,cur=EDIT.cur,o=OpBuf(32);
@@ -1958,14 +2013,14 @@ function paintAt(e){
     if(x<0||y<0||z<0||x>=M.SX||y>=M.SY||z>=M.SZ)continue;const i=IDX(x,y,z),v=vol[i];if(!v||M.pal[v].air||v===cur)continue;opPush(o,i,cur)}
   if(o.n&&applyBuf(o,false))PAINT.st.recs.push(applyBuf.rec);
 }
-function paintEnd(){const st=PAINT.st;if(!st)return;PAINT.st=null;if(!st.recs.length)return;let n=0;for(const r of st.recs)n+=r.n;
+function paintEnd(){const st=PAINT.st;if(!st)return;PAINT.st=null;if(st.tm)clearInterval(st.tm);if(!st.recs.length)return;let n=0;for(const r of st.recs)n+=r.n;
   const I=new Int32Array(n),A=new Uint16Array(n),B=new Uint16Array(n);let k=0;for(const r of st.recs){I.set(r.I,k);A.set(r.A,k);B.set(r.B,k);k+=r.n}
   pushUndo({I,A,B,n});editUI();toast(fmt(n)+' Blöcke bemalt')}
 renderer.domElement.addEventListener('pointerdown',e=>{
-  if(!M||!EDIT.on||(EDIT.tool!=='paint'&&EDIT.tool!=='mix')||FP.on&&locked())return;
+  if(!M||!EDIT.on||(EDIT.tool!=='paint'&&EDIT.tool!=='mix'&&EDIT.tool!=='terrain')||FP.on&&locked())return;
   if(PAINT.st){if(e.pointerId!==PAINT.st.id)paintEnd();return}// second finger: stop painting, the two fingers turn/zoom the view
   if(e.pointerType==='mouse'&&e.button!==0)return;if(!e.isPrimary)return;
-  if(EDIT.tool==='mix'){if(!mixReady()){mixOpenAdd();return}}else if(!EDIT.cur||M.pal[EDIT.cur].air){openPicker();return}
+  if(EDIT.tool==='terrain'){}else if(EDIT.tool==='mix'){if(!mixReady()){mixOpenAdd();return}}else if(!EDIT.cur||M.pal[EDIT.cur].air){openPicker();return}
   PAINT.st={id:e.pointerId,recs:[],last:null,done:EDIT.tool==='mix'?new Set():null,seed:(Math.random()*4294967296)>>>0};try{renderer.domElement.setPointerCapture(e.pointerId)}catch(_){}paintAt(e);
 });
 renderer.domElement.addEventListener('pointermove',e=>{if(PAINT.st&&e.pointerId===PAINT.st.id){const evs=e.getCoalescedEvents?e.getCoalescedEvents():[e];for(const ev of evs.length?evs:[e])paintAt(ev)}});
@@ -2036,7 +2091,7 @@ const hideHint=()=>$('hint').classList.add('gone');setTimeout(hideHint,9000);ren
 
 /* demo */
 loop();
-window.__viewer={MIX,get DRAG(){return DRAG},get pr(){return [prNow,prMove,slowN]},dev:()=>({addState,applyVis,buildChunk,chunks,applyOps,applyBuf,OpBuf,opPush,POOL,MQ,remeshBox,mvDraw,selRange,objSelect,drawIso,readBox,selDraw,recount,rebuild}),growTo,nbtShiftList,buildLitematic,EDIT,SEL,GIZ,selRotate,rotClip,clipXform,ROT,MIR,xformProps,selCopy,selDelete,selMove,pasteAt,editAt,undo,FP,fpEnter,fpExit,fpStep,openBuffer,loadPackFile,retexture,get M(){return M},render:()=>renderer.render(scene,camera),camera,controls};
+window.__viewer={MIX,TERR,get DRAG(){return DRAG},get pr(){return [prNow,prMove,slowN]},dev:()=>({addState,applyVis,buildChunk,chunks,applyOps,applyBuf,OpBuf,opPush,POOL,MQ,remeshBox,mvDraw,selRange,objSelect,drawIso,readBox,selDraw,recount,rebuild}),growTo,nbtShiftList,buildLitematic,EDIT,SEL,GIZ,selRotate,rotClip,clipXform,ROT,MIR,xformProps,selCopy,selDelete,selMove,pasteAt,editAt,undo,FP,fpEnter,fpExit,fpStep,openBuffer,loadPackFile,retexture,get M(){return M},render:()=>renderer.render(scene,camera),camera,controls};
 /* home screen + recent files (kept on this device) */
 const short=n=>n.replace(/\.litematic$/i,'');
 function showHome(on){document.body.classList.toggle('home',on);$('home').hidden=!on;if(on){if(FP.on)fpExit();panel(null);renderRecent()}req()}
