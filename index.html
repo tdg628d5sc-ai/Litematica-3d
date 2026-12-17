@@ -326,7 +326,7 @@ body.fly #spd{display:flex}
 <div id="ebar" class="glass" aria-label="Bearbeiten">
   <button class="ib bonly" id="eBack" title="Zurück zum Bearbeiten-Menü" aria-label="Zurück"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
   <div class="seg bonly bseg"><button id="tBreak" title="Abbauen (1)"><svg viewBox="0 0 24 24"><path d="M14 4l6 6M4 20l9-9M11 6l7 7-3 3-7-7z"/></svg>Abbauen</button><button id="tPlace" title="Setzen (2)"><svg viewBox="0 0 24 24"><path d="M12 2.5l8.5 4.8v9.4L12 21.5l-8.5-4.8V7.3z"/><path d="M12 8v8M8 12h8"/></svg>Setzen</button><button id="tPick" title="Pipette (3)"><svg viewBox="0 0 24 24"><path d="M14.5 4.5l5 5M17 7l-9.5 9.5L5 19l2.5-2.5L17 7z"/></svg>Pipette</button></div>
-  <div class="seg ponly" id="brush" title="Pinselgröße"><button id="tPickP" class="pp2" title="Pipette: Block aus der Welt übernehmen"><svg viewBox="0 0 24 24"><path d="M14.5 4.5l5 5M17 7l-9.5 9.5L5 19l2.5-2.5L17 7z"/></svg></button><button data-r="0">1</button><button data-r="1">3</button><button data-r="2">5</button></div>
+  <div class="seg ponly" id="brush" title="Pinselgröße"><button id="tPickP" class="pp2" title="Pipette: Block aus der Welt übernehmen"><svg viewBox="0 0 24 24"><path d="M14.5 4.5l5 5M17 7l-9.5 9.5L5 19l2.5-2.5L17 7z"/></svg>Pipette</button><button data-r="0">1</button><button data-r="1">3</button><button data-r="2">5</button></div>
   <div class="seg monly"><button id="tBuild" title="Bauen: Abbauen, Setzen, Pipette (1/2/3)"><svg viewBox="0 0 24 24"><path d="M12 2.5l8.5 4.8v9.4L12 21.5l-8.5-4.8V7.3z"/><path d="M3.5 7.3L12 12l8.5-4.7M12 12v9.5"/></svg>Bauen</button><button id="tPaint" title="Malen (5): Block wählen, dann über Blöcke streichen"><svg viewBox="0 0 24 24"><path d="M4 20c2.5 0 4-1.5 4-3.5a2.5 2.5 0 0 0-5 0c0 1-.5 2-1 3.5z"/><path d="M9.5 14.5L20 4M8 13l3 3"/></svg>Malen</button><button id="tSel" title="Auswahl (4)"><svg viewBox="0 0 24 24"><path d="M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4"/></svg>Auswahl</button></div>
   <button id="eCur" class="bonly" title="Block wählen (P)"><span class="sw" id="eCurSw"></span><span id="eCurN">Block wählen</span></button>
   <button class="ib" id="eUndo" aria-label="Rückgängig" title="Rückgängig (Strg+Z)"><svg viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button>
@@ -1323,7 +1323,7 @@ function renderPicker(){
   const used=[];if(M)M.pal.forEach((P,i)=>{if(i&&!P.air&&M.cnt&&(M.cnt[i]||i===EDIT.cur)&&(!q||P.name.includes(q)))used.push(mk(stateLabel(P),P.name,()=>{EDIT.cur=i;done()}))});
   const have=new Set(M?M.pal.map(P=>P.name):[]);
   const more=CATALOG.filter(([n])=>!have.has(n)&&(!q||n.includes(q))).map(([n,pr])=>mk(pretty(n),n,async()=>{$('pick').hidden=true;EDIT.cur=await addState(n,pr||{});done()}));
-  const done=()=>{$('pick').hidden=true;if(EDIT.tool!=='select'&&EDIT.tool!=='paste')setTool('place');editUI()};
+  const done=()=>{$('pick').hidden=true;const t=EDIT.tool;if(t==='paint'||t==='pick'&&EDIT.prevTool==='paint')setTool('paint');else if(t!=='select'&&t!=='paste')setTool('place');editUI()};
   $('pUsed').replaceChildren(...used);$('pMore').replaceChildren(...more);
   $('pUsedH').hidden=!used.length;$('pMoreH').hidden=!more.length;
 }
@@ -1406,7 +1406,7 @@ for(const b of document.querySelectorAll('#shapes button'))b.onclick=()=>{SEL.sh
 for(const [id,ix] of [['shW',0],['shH',1],['shD',2]]){const el=$(id);el.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter')el.blur()});el.addEventListener('change',()=>{let v=Math.round(+el.value)||1;v=Math.max(1,Math.min(128,v));SEL.size[ix]=v;shapeSave();shapeApply();shapeUI()})}
 $('shHollow').onchange=()=>{SEL.hollow=$('shHollow').checked;shapeSave();shapeApply()};
 {const el=$('sStep');el.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter')el.blur()});el.addEventListener('change',()=>{SEL.step=Math.max(1,Math.min(128,Math.round(+el.value)||1));selUI()})}
-$('tBuild').onclick=()=>setTool('place');$('eBack').onclick=()=>setTool('none');$('tBreak').onclick=()=>setTool('break');$('tPlace').onclick=()=>setTool('place');$('tPick').onclick=()=>setTool('pick');$('tPickP').onclick=()=>setTool('pick');$('tPaint').onclick=()=>{setTool('paint');if(!EDIT.cur)openPicker()};
+$('tBuild').onclick=()=>setTool('place');$('eBack').onclick=()=>setTool('none');$('tBreak').onclick=()=>setTool('break');$('tPlace').onclick=()=>setTool('place');$('tPick').onclick=()=>setTool('pick');$('tPickP').onclick=()=>{if(EDIT.tool==='pick'){setTool('paint');return}setTool('pick');toast('Tippe auf einen Block, um ihn zum Malen zu übernehmen.')};$('tPaint').onclick=()=>{setTool('paint');if(!EDIT.cur)openPicker()};
 $('eCur').onclick=openPicker;$('eUndo').onclick=undo;$('eRedo').onclick=redo;$('eSave').onclick=saveFile;$('eDone').onclick=()=>setEdit(false);
 $('pClose').onclick=()=>$('pick').hidden=true;$('pq').addEventListener('input',renderPicker);$('pq').addEventListener('keydown',e=>e.stopPropagation());
 $('pick').addEventListener('pointerdown',e=>{if(e.target.id==='pick')$('pick').hidden=true});
