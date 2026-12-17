@@ -157,7 +157,7 @@ body.edit #hint{bottom:calc(env(safe-area-inset-bottom) + 96px)}
 #eCur .sw{width:32px;height:32px;border-radius:7px;flex:none;background:rgba(255,255,255,.1)}
 #eCurN{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #ebar button:disabled{opacity:.35;cursor:default}
-body:not(.paintt) #ebar .ponly{display:none}body.paintt #ebar .bseg{display:none}body.bldt #ebar .monly{display:none}body:not(.bldt) #ebar .bonly{display:none}
+body:not(.paintt) #ebar .ponly{display:none}body:not(.mixt) #ebar .xonly{display:none}body.mixt #ebar .bseg,body.mixt #eCur{display:none}body.edit.mixt:not(.mixhide) #mixc{display:flex}#mixc{width:270px;border-radius:var(--r);padding:10px 12px 12px;display:none;flex-direction:column;gap:6px}#mixc .chd{display:flex;justify-content:space-between;align-items:baseline}#mixSum{font-size:12px;color:var(--soft)}.mrow{display:flex;align-items:center;gap:8px}.mrow .sw{width:30px;height:30px;flex:none;border-radius:6px}.mrow .mn{flex:1;min-width:0;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mrow input{width:58px;min-height:34px;text-align:right;font:inherit;font-size:16px;color:inherit;background:rgba(0,0,0,.3);border:1px solid rgba(255,255,255,.15);border-radius:8px;padding:0 6px}.mrow .pc{font-size:12px;color:var(--soft)}.mrow button{min-width:34px;min-height:34px;padding:0;border-radius:8px}#mixc .pk{min-height:40px;justify-content:center}#mixc .pk.on{background:var(--acc);color:var(--accInk)}#mixSw{display:inline-flex}#mixSw .sw{width:22px;height:22px;border-radius:5px;margin-right:-6px;box-shadow:0 0 0 2px rgba(16,22,30,.9)}#mixSw .sw:last-child{margin-right:6px}.mixr{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--soft)}.mixr input[type=range]{width:110px}.mixr input[type=number]{width:52px;min-height:34px;font:inherit;font-size:16px;color:inherit;background:rgba(0,0,0,.3);border:1px solid rgba(255,255,255,.15);border-radius:8px;padding:0 6px}body.paintt #ebar .bseg{display:none}body.bldt #ebar .monly{display:none}body:not(.bldt) #ebar .bonly{display:none}
 #eBack{width:40px}
 body.fp #ebar{bottom:auto;top:calc(env(safe-area-inset-top) + 70px)}
 body.fp.edit:not(.desk) #fpHelp{display:none}
@@ -327,14 +327,14 @@ body.fly #spd{display:flex}
   <button class="ib bonly" id="eBack" title="Zurück zum Bearbeiten-Menü" aria-label="Zurück"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
   <div class="seg bonly bseg"><button id="tBreak" title="Abbauen (1)"><svg viewBox="0 0 24 24"><path d="M14 4l6 6M4 20l9-9M11 6l7 7-3 3-7-7z"/></svg>Abbauen</button><button id="tPlace" title="Setzen (2)"><svg viewBox="0 0 24 24"><path d="M12 2.5l8.5 4.8v9.4L12 21.5l-8.5-4.8V7.3z"/><path d="M12 8v8M8 12h8"/></svg>Setzen</button><button id="tPick" title="Pipette (3)"><svg viewBox="0 0 24 24"><path d="M14.5 4.5l5 5M17 7l-9.5 9.5L5 19l2.5-2.5L17 7z"/></svg>Pipette</button></div>
   <div class="seg ponly" id="brush" title="Pinselgröße"><button id="tPickP" class="pp2" title="Pipette: Block aus der Welt übernehmen"><svg viewBox="0 0 24 24"><path d="M14.5 4.5l5 5M17 7l-9.5 9.5L5 19l2.5-2.5L17 7z"/></svg>Pipette</button><button data-r="0">1</button><button data-r="1">3</button><button data-r="2">5</button></div>
-  <div class="seg monly"><button id="tBuild" title="Bauen: Abbauen, Setzen, Pipette (1/2/3)"><svg viewBox="0 0 24 24"><path d="M12 2.5l8.5 4.8v9.4L12 21.5l-8.5-4.8V7.3z"/><path d="M3.5 7.3L12 12l8.5-4.7M12 12v9.5"/></svg>Bauen</button><button id="tPaint" title="Malen (5): Block wählen, dann über Blöcke streichen"><svg viewBox="0 0 24 24"><path d="M4 20c2.5 0 4-1.5 4-3.5a2.5 2.5 0 0 0-5 0c0 1-.5 2-1 3.5z"/><path d="M9.5 14.5L20 4M8 13l3 3"/></svg>Malen</button><button id="tSel" title="Auswahl (4)"><svg viewBox="0 0 24 24"><path d="M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4"/></svg>Auswahl</button></div>
+  <div class="seg xonly" id="mixbar"><button id="mixBtn" class="pp2" title="Blockmischung bearbeiten"><span id="mixSw"></span><span id="mixN">Mischung</span></button></div><label class="xonly mixr" title="Pinselgröße (Durchmesser in Blöcken)">Größe <input id="mixR" type="range" min="1" max="31" step="1"><input id="mixRn" type="number" min="1" max="31" inputmode="numeric"></label><div class="seg xonly" id="mixShape"><button data-s="ball" title="Kugel">Kugel</button><button data-s="cube" title="Würfel">Würfel</button></div><div class="seg monly"><button id="tBuild" title="Bauen: Abbauen, Setzen, Pipette (1/2/3)"><svg viewBox="0 0 24 24"><path d="M12 2.5l8.5 4.8v9.4L12 21.5l-8.5-4.8V7.3z"/><path d="M3.5 7.3L12 12l8.5-4.7M12 12v9.5"/></svg>Bauen</button><button id="tPaint" title="Malen (5): Block wählen, dann über Blöcke streichen"><svg viewBox="0 0 24 24"><path d="M4 20c2.5 0 4-1.5 4-3.5a2.5 2.5 0 0 0-5 0c0 1-.5 2-1 3.5z"/><path d="M9.5 14.5L20 4M8 13l3 3"/></svg>Malen</button><button id="tMix" title="Pinsel (6): mehrere Blöcke mit Prozent mischen"><svg viewBox="0 0 24 24"><path d="M18.5 3.5l2 2-9 9-2.5.5.5-2.5z"/><path d="M8.5 14.5c-2 0-3.5 1.5-3.5 3.5 0 1-.5 2-1.5 2.5 3 1 6.5 0 6.5-3.5"/></svg>Pinsel</button><button id="tSel" title="Auswahl (4)"><svg viewBox="0 0 24 24"><path d="M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4"/></svg>Auswahl</button></div>
   <button id="eCur" class="bonly" title="Block wählen (P)"><span class="sw" id="eCurSw"></span><span id="eCurN">Block wählen</span></button>
   <button class="ib" id="eUndo" aria-label="Rückgängig" title="Rückgängig (Strg+Z)"><svg viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button>
   <button class="ib" id="eRedo" aria-label="Wiederholen" title="Wiederholen (Strg+Y)"><svg viewBox="0 0 24 24"><path d="M15 14l5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/></svg></button>
   <button class="pri btn monly" id="eSave" title="Speichern (Strg+S)"><svg viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 19.5h14"/></svg>Speichern</button>
   <button class="ib monly" id="eDone" aria-label="Bearbeiten beenden"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
 </div>
-<div id="rcol"><div id="selc" class="glass" aria-label="Auswahl-Vorschau"><div class="chd"><b>Auswahl</b></div><canvas id="selcv" width="440" height="300"></canvas><div id="seli"></div></div>
+<div id="rcol"><div id="mixc" class="glass" aria-label="Blockmischung"><div class="chd"><b>Blockmischung</b><span id="mixSum"></span></div><div id="mixList"></div><button id="mixAdd" class="pk">+ Block hinzufügen</button><button id="mixPick" class="pk" title="Tippe danach auf einen Block in der Welt">+ Aus der Welt (Pipette)</button></div><div id="selc" class="glass" aria-label="Auswahl-Vorschau"><div class="chd"><b>Auswahl</b></div><canvas id="selcv" width="440" height="300"></canvas><div id="seli"></div></div>
 <div id="clipc" class="glass" aria-label="Zwischenablage"><div class="chd"><b>Zwischenablage</b><button class="ib" id="cClr" aria-label="Zwischenablage leeren" title="Zwischenablage leeren"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
   <canvas id="clipcv" width="440" height="300"></canvas><div id="clipi"></div>
   <div class="crow"><b>Drehen</b><button class="ib" data-r="y" title="Um die senkrechte Achse drehen (90°)">↻ Y</button><button class="ib" data-r="x" title="Um die X-Achse kippen (90°)">↻ X</button><button class="ib" data-r="z" title="Um die Z-Achse kippen (90°)">↻ Z</button></div>
@@ -1290,7 +1290,7 @@ function editAt(o,d,tool,btn){
   if(tool==='select'){if(SEL.mv)mvCancel();if(SEL.shape==='obj'){if(hit)objSelect(hit);return}if(SEL.shape!=='free'){const p=hit?adjOf(hit):airPoint(o,d);if(!p)return;SEL.anchor=p;shapeApply();return}SEL.mask=null;SEL.anchor=null;const p=hit?[hit[0],hit[1],hit[2]]:airPoint(o,d);if(!p)return;if(btn===0)SEL.a=p;else if(btn===2)SEL.b=p;else if(!SEL.a||SEL.b){SEL.a=p;SEL.b=null}else SEL.b=p;SEL.ok=false;selDraw();return}
   if(tool==='paste'){const t=hit?adjOf(hit):airPoint(o,d);if(!t)return;const c=SEL.clip;SEL.pt=[t[0]-Math.floor((c.sx-1)/2),t[1],t[2]-Math.floor((c.sz-1)/2)];ghostDraw();toast('Position gewählt. Jetzt Strg+V oder „Hier einfügen“ drücken.');return}
   if(tool==='paint')return;
-  if(tool==='pick'){if(hit){EDIT.cur=hit[3];setTool(EDIT.prevTool==='paint'?'paint':'place');editUI();toast('Ausgewählt: '+stateLabel(M.pal[hit[3]]))}return}
+  if(tool==='pick'){if(hit&&EDIT.prevTool==='mix'){mixAddIdx(hit[3]);setTool('mix');flash(hit[0],hit[1],hit[2]);return}if(hit){EDIT.cur=hit[3];setTool(EDIT.prevTool==='paint'?'paint':'place');editUI();toast('Ausgewählt: '+stateLabel(M.pal[hit[3]]))}return}
   if(!EDIT.cur){openPicker();return}
   let t=null;
   if(hit&&hit[4])t=[hit[0]+hit[4][0],hit[1]+hit[4][1],hit[2]+hit[4][2]];
@@ -1301,7 +1301,7 @@ function editAt(o,d,tool,btn){
   if(FP.on&&!FP.spec){const p=FP.pos;if(x+1>p.x-.3&&x<p.x+.3&&z+1>p.z-.3&&z<p.z+.3&&y+1>p.y&&y<p.y+1.8&&M.pal[EDIT.cur].solid)return}
   setBlock(x,y,z,EDIT.cur);flash(x,y,z);
 }
-function setTool(t){if(t==='pick'&&EDIT.tool!=='pick')EDIT.prevTool=EDIT.tool;EDIT.tool=t;document.body.classList.toggle('bldt',['break','place','pick','paint'].includes(t));document.body.classList.toggle('paintt',t==='paint'||t==='pick'&&EDIT.prevTool==='paint');paintCtl(t==='paint'||t==='pick');if(t!=='paste'&&SEL.pt!==undefined&&(SEL.pt||SEL.ghost)){SEL.pt=null;ghostDraw()}for(const [id,v] of [['tBreak','break'],['tPlace','place'],['tPaint','paint'],['tPick','pick'],['tSel','select']])$(id).classList.toggle('on',v===t||(v==='select'&&t==='paste'));if(t!=='select'&&t!=='paste'&&SEL.a&&!SEL.b)selClear();selUI();gizUpdate()}
+function setTool(t){if(t==='pick'&&EDIT.tool!=='pick')EDIT.prevTool=EDIT.tool;EDIT.tool=t;document.body.classList.toggle('bldt',['break','place','pick','paint'].includes(t));document.body.classList.toggle('bldt',['break','place','pick','paint','mix'].includes(t)||false);document.body.classList.toggle('paintt',t==='paint'||t==='pick'&&EDIT.prevTool==='paint');document.body.classList.toggle('mixt',t==='mix'||t==='pick'&&EDIT.prevTool==='mix');paintCtl(t==='paint'||t==='pick'||t==='mix');if(t==='mix')mixUI();if(t!=='paste'&&SEL.pt!==undefined&&(SEL.pt||SEL.ghost)){SEL.pt=null;ghostDraw()}for(const [id,v] of [['tBreak','break'],['tPlace','place'],['tPaint','paint'],['tMix','mix'],['tPick','pick'],['tSel','select']])$(id).classList.toggle('on',v===t||(v==='select'&&t==='paste'));if(t!=='select'&&t!=='paste'&&SEL.a&&!SEL.b)selClear();selUI();gizUpdate()}
 function editUI(){
   if(!M)return;const P=M.pal[EDIT.cur];
   $('eCurSw').style.cssText=EDIT.cur?'background:url('+swatch(P.name)+') center/cover;image-rendering:pixelated':'';
@@ -1323,7 +1323,7 @@ function renderPicker(){
   const used=[];if(M)M.pal.forEach((P,i)=>{if(i&&!P.air&&M.cnt&&(M.cnt[i]||i===EDIT.cur)&&(!q||P.name.includes(q)))used.push(mk(stateLabel(P),P.name,()=>{EDIT.cur=i;done()}))});
   const have=new Set(M?M.pal.map(P=>P.name):[]);
   const more=CATALOG.filter(([n])=>!have.has(n)&&(!q||n.includes(q))).map(([n,pr])=>mk(pretty(n),n,async()=>{$('pick').hidden=true;EDIT.cur=await addState(n,pr||{});done()}));
-  const done=()=>{$('pick').hidden=true;const t=EDIT.tool;if(t==='paint'||t==='pick'&&EDIT.prevTool==='paint')setTool('paint');else if(t!=='select'&&t!=='paste')setTool('place');editUI()};
+  const done=()=>{$('pick').hidden=true;const t=EDIT.tool;if(MIX.adding){MIX.adding=false;mixAddIdx(EDIT.cur);EDIT.cur=MIX.keepCur;setTool('mix');editUI();return}if(t==='paint'||t==='pick'&&EDIT.prevTool==='paint')setTool('paint');else if(t!=='select'&&t!=='paste')setTool('place');editUI()};
   $('pUsed').replaceChildren(...used);$('pMore').replaceChildren(...more);
   $('pUsedH').hidden=!used.length;$('pMoreH').hidden=!more.length;
 }
@@ -1406,7 +1406,7 @@ for(const b of document.querySelectorAll('#shapes button'))b.onclick=()=>{SEL.sh
 for(const [id,ix] of [['shW',0],['shH',1],['shD',2]]){const el=$(id);el.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter')el.blur()});el.addEventListener('change',()=>{let v=Math.round(+el.value)||1;v=Math.max(1,Math.min(128,v));SEL.size[ix]=v;shapeSave();shapeApply();shapeUI()})}
 $('shHollow').onchange=()=>{SEL.hollow=$('shHollow').checked;shapeSave();shapeApply()};
 {const el=$('sStep');el.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter')el.blur()});el.addEventListener('change',()=>{SEL.step=Math.max(1,Math.min(128,Math.round(+el.value)||1));selUI()})}
-$('tBuild').onclick=()=>setTool('place');$('eBack').onclick=()=>setTool('none');$('tBreak').onclick=()=>setTool('break');$('tPlace').onclick=()=>setTool('place');$('tPick').onclick=()=>setTool('pick');$('tPickP').onclick=()=>{if(EDIT.tool==='pick'){setTool('paint');return}setTool('pick');toast('Tippe auf einen Block, um ihn zum Malen zu übernehmen.')};$('tPaint').onclick=()=>{setTool('paint');if(!EDIT.cur)openPicker()};
+$('tBuild').onclick=()=>setTool('place');$('eBack').onclick=()=>setTool('none');$('tBreak').onclick=()=>setTool('break');$('tPlace').onclick=()=>setTool('place');$('tPick').onclick=()=>setTool('pick');$('tPickP').onclick=()=>{if(EDIT.tool==='pick'){setTool('paint');return}setTool('pick');toast('Tippe auf einen Block, um ihn zum Malen zu übernehmen.')};$('tPaint').onclick=()=>{setTool('paint');if(!EDIT.cur)openPicker()};$('tMix').onclick=()=>{setTool('mix');if(!MIX.items.length)mixOpenAdd()};
 $('eCur').onclick=openPicker;$('eUndo').onclick=undo;$('eRedo').onclick=redo;$('eSave').onclick=saveFile;$('eDone').onclick=()=>setEdit(false);
 $('pClose').onclick=()=>$('pick').hidden=true;$('pq').addEventListener('input',renderPicker);$('pq').addEventListener('keydown',e=>e.stopPropagation());
 $('pick').addEventListener('pointerdown',e=>{if(e.target.id==='pick')$('pick').hidden=true});
@@ -1426,7 +1426,7 @@ addEventListener('keydown',e=>{if(!M||e.target.tagName==='INPUT')return;
   if(e.code==='Escape'&&SEL.mv){mvCancel();return}
   if((SFULL()||(EDIT.tool==='paste'&&SEL.pt))&&!FP.on){const mv={ArrowLeft:[-1,0,0],ArrowRight:[1,0,0],ArrowUp:[0,0,-1],ArrowDown:[0,0,1],PageUp:[0,1,0],PageDown:[0,-1,0]}[e.code];if(mv){e.preventDefault();SEL.tmp=e.shiftKey?10:0;try{selNudge(...mv)}finally{SEL.tmp=0}return}if(e.code==='Delete'||e.code==='Backspace'){e.preventDefault();selDelete();return}}
   if(e.code==='Escape'&&SEL.a&&!FP.on){selClear();return}
-  if(e.code==='Digit5')setTool('paint');if(e.code==='Digit1')setTool('break');if(e.code==='Digit2')setTool('place');if(e.code==='Digit3')setTool('pick');if(e.code==='KeyP')openPicker();
+  if(e.code==='Digit5')setTool('paint');if(e.code==='Digit6')setTool('mix');if(e.code==='Digit1')setTool('break');if(e.code==='Digit2')setTool('place');if(e.code==='Digit3')setTool('pick');if(e.code==='KeyP')openPicker();
 });
 // Minecraft-style mouse in first person (pointer locked): left = break, right = place, middle = pick
 renderer.domElement.addEventListener('mousedown',e=>{if(!EDIT.on||!FP.on||!locked())return;e.preventDefault();const ndc=new THREE.Vector2(0,0),rc=new THREE.Raycaster();rc.setFromCamera(ndc,camera);const o=rc.ray.origin.clone().sub(group.position);const st=EDIT.tool==='select'&&(e.button===0||e.button===2)||EDIT.tool==='paste'&&e.button===0;editAt(o,rc.ray.direction,st?EDIT.tool:e.button===0?'break':e.button===2?'place':'pick',e.button)});
@@ -1898,10 +1898,57 @@ function paintCtl(on){
   for(const b of document.querySelectorAll('#brush button[data-r]'))b.classList.toggle('on',+b.dataset.r===PAINT.r);$('tPickP').classList.toggle('on',EDIT.tool==='pick');
 }
 for(const b of document.querySelectorAll('#brush button[data-r]'))b.onclick=()=>{PAINT.r=+b.dataset.r;localStorage.setItem('litv-brush',PAINT.r);paintCtl(EDIT.tool==='paint')};
+
+/* Pinsel: weighted random mix of several blocks */
+const MIX={items:[],size:+(localStorage.getItem('litv-mixr')||5),shape:localStorage.getItem('litv-mixs')||'ball',adding:false,keepCur:0};
+try{MIX.items=JSON.parse(localStorage.getItem('litv-mix')||'[]').filter(o=>o&&o.name&&o.w>=0)}catch(_){MIX.items=[]}
+function mixSave(){localStorage.setItem('litv-mix',JSON.stringify(MIX.items.map(({name,props,w})=>({name,props,w}))))}
+function mixAddIdx(i){if(!i||!M.pal[i]||M.pal[i].air)return;const P=M.pal[i],k=stateKey(P.name,P.props||{});
+  if(MIX.items.some(o=>stateKey(o.name,o.props||{})===k)){toast('Ist schon in der Mischung');mixUI();return}
+  const w=MIX.items.length?Math.max(1,Math.round(100/(MIX.items.length+1))):100;MIX.items.push({name:P.name,props:{...(P.props||{})},w});mixSave();mixUI();toast(stateLabel(P)+' hinzugefügt')}
+function mixOpenAdd(){MIX.adding=true;MIX.keepCur=EDIT.cur;openPicker()}
+function mixReady(){return MIX.items.some(o=>o.w>0)}
+async function mixResolve(){const ids=[],cum=[];let t=0;for(const o of MIX.items){if(!(o.w>0))continue;const id=await addState(o.name,o.props||{});t+=o.w;ids.push(id);cum.push(t)}return{ids,cum,t}}
+let mixRes=null,mixResM=null,mixResV=0;MIX.ver=0;
+function mixAt(hit){
+  if(!mixRes||mixResM!==M||mixResV!==MIX.ver){if(!PAINT.st.wait){PAINT.st.wait=1;const st=PAINT.st;mixResolve().then(r=>{mixRes=r;mixResM=M;mixResV=MIX.ver;st.wait=0;if(PAINT.st===st){st.last=null;mixAt(hit)}})}return}
+  const {ids,cum,t}=mixRes;if(!ids.length)return;
+  const vol=M.vol,o=OpBuf(256),D=MIX.size,lo=-Math.floor((D-1)/2),hi=lo+D-1,c=(D-1)/2+lo,R2=(D/2)*(D/2),done=PAINT.st.done,ball=MIX.shape==='ball';
+  for(let dy=lo;dy<=hi;dy++)for(let dz=lo;dz<=hi;dz++)for(let dx=lo;dx<=hi;dx++){
+    if(ball&&D>2){const a=dx-c,b=dy-c,e=dz-c;if(a*a+b*b+e*e>R2)continue}
+    const x=hit[0]+dx,y=hit[1]+dy,z=hit[2]+dz;if(x<0||y<0||z<0||x>=M.SX||y>=M.SY||z>=M.SZ)continue;
+    const i=IDX(x,y,z),v=vol[i];if(!v||M.pal[v].air||done.has(i))continue;done.add(i);
+    const r=Math.random()*t;let k=0;while(k<cum.length-1&&r>=cum[k])k++;const nb=ids[k];if(nb!==v)opPush(o,i,nb)}
+  if(o.n&&applyBuf(o,false))PAINT.st.recs.push(applyBuf.rec);
+}
+function mixUI(){
+  if(!M)return;const L=$('mixList');L.replaceChildren();const tot=MIX.items.reduce((a,o)=>a+(o.w>0?o.w:0),0);
+  MIX.items.forEach((o,j)=>{const r=document.createElement('div');r.className='mrow';const sw=document.createElement('span');sw.className='sw';sw.style.cssText='background:url('+swatch(o.name)+') center/cover;image-rendering:pixelated';
+    const n=document.createElement('span');n.className='mn';n.textContent=pretty(o.name);n.title=stateKey(o.name,o.props||{});
+    const inp=document.createElement('input');inp.type='number';inp.min=0;inp.max=100;inp.inputMode='numeric';inp.value=o.w;inp.title='Anteil in %';
+    inp.oninput=()=>{o.w=Math.max(0,Math.min(100,+inp.value||0));MIX.ver++;mixSave();mixSum()};inp.onkeydown=e=>{e.stopPropagation();if(e.key==='Enter')inp.blur()};
+    const pc=document.createElement('span');pc.className='pc';pc.textContent='%';
+    const x=document.createElement('button');x.textContent='✕';x.title='Entfernen';x.onclick=()=>{MIX.items.splice(j,1);MIX.ver++;mixSave();mixUI()};
+    r.append(sw,n,inp,pc,x);L.append(r)});
+  if(!MIX.items.length){const p=document.createElement('div');p.className='mn';p.style.cssText='font-size:13px;color:var(--soft)';p.textContent='Noch keine Blöcke. Füge mindestens einen hinzu.';L.append(p)}
+  mixSum();MIX.ver++;
+  const S=$('mixSw');S.replaceChildren(...MIX.items.slice(0,4).map(o=>{const e=document.createElement('span');e.className='sw';e.style.cssText='background:url('+swatch(o.name)+') center/cover;image-rendering:pixelated';return e}));
+  $('mixN').textContent=MIX.items.length?MIX.items.length+(MIX.items.length===1?' Block':' Blöcke'):'Mischung';
+  $('mixR').value=$('mixRn').value=MIX.size;for(const b of document.querySelectorAll('#mixShape button'))b.classList.toggle('on',b.dataset.s===MIX.shape);
+  $('mixPick').classList.toggle('on',EDIT.tool==='pick');
+}
+function mixSum(){const tot=MIX.items.reduce((a,o)=>a+(o.w>0?o.w:0),0);$('mixSum').textContent=!MIX.items.length?'':tot===100?'Summe 100 %':'Summe '+tot+' % (wird umgerechnet)'}
+$('mixAdd').onclick=mixOpenAdd;$('mixBtn').onclick=()=>document.body.classList.toggle('mixhide');
+$('mixPick').onclick=()=>{if(EDIT.tool==='pick'){setTool('mix');return}setTool('pick');mixUI();toast('Tippe auf einen Block, um ihn zur Mischung hinzuzufügen.')};
+const mixSetR=v=>{MIX.size=Math.max(1,Math.min(31,Math.round(+v)||1));localStorage.setItem('litv-mixr',MIX.size);$('mixR').value=$('mixRn').value=MIX.size};
+$('mixR').oninput=e=>mixSetR(e.target.value);$('mixRn').onchange=e=>mixSetR(e.target.value);$('mixRn').onkeydown=e=>{e.stopPropagation();if(e.key==='Enter')e.target.blur()};
+for(const b of document.querySelectorAll('#mixShape button'))b.onclick=()=>{MIX.shape=b.dataset.s;localStorage.setItem('litv-mixs',MIX.shape);mixUI()};
 function paintAt(e){
   const ndc=new THREE.Vector2(e.clientX/innerWidth*2-1,-(e.clientY/innerHeight)*2+1),rc=new THREE.Raycaster();rc.setFromCamera(ndc,camera);
   const hit=dda(rc.ray.origin.clone().sub(group.position),rc.ray.direction);if(!hit)return;
-  const r=PAINT.r,cur=EDIT.cur,vol=M.vol,o=OpBuf(32),key=hit[0]+','+hit[1]+','+hit[2];if(PAINT.st.last===key)return;PAINT.st.last=key;
+  const vol=M.vol,key=hit[0]+','+hit[1]+','+hit[2];if(PAINT.st.last===key)return;PAINT.st.last=key;
+  if(EDIT.tool==='mix'){mixAt(hit);return}
+  const r=PAINT.r,cur=EDIT.cur,o=OpBuf(32);
   for(let dy=-r;dy<=r;dy++)for(let dz=-r;dz<=r;dz++)for(let dx=-r;dx<=r;dx++){if(dx*dx+dy*dy+dz*dz>r*r+r)continue;const x=hit[0]+dx,y=hit[1]+dy,z=hit[2]+dz;
     if(x<0||y<0||z<0||x>=M.SX||y>=M.SY||z>=M.SZ)continue;const i=IDX(x,y,z),v=vol[i];if(!v||M.pal[v].air||v===cur)continue;opPush(o,i,cur)}
   if(o.n&&applyBuf(o,false))PAINT.st.recs.push(applyBuf.rec);
@@ -1910,11 +1957,11 @@ function paintEnd(){const st=PAINT.st;if(!st)return;PAINT.st=null;if(!st.recs.le
   const I=new Int32Array(n),A=new Uint16Array(n),B=new Uint16Array(n);let k=0;for(const r of st.recs){I.set(r.I,k);A.set(r.A,k);B.set(r.B,k);k+=r.n}
   pushUndo({I,A,B,n});editUI();toast(fmt(n)+' Blöcke bemalt')}
 renderer.domElement.addEventListener('pointerdown',e=>{
-  if(!M||!EDIT.on||EDIT.tool!=='paint'||FP.on&&locked())return;
+  if(!M||!EDIT.on||(EDIT.tool!=='paint'&&EDIT.tool!=='mix')||FP.on&&locked())return;
   if(PAINT.st){if(e.pointerId!==PAINT.st.id)paintEnd();return}// second finger: stop painting, the two fingers turn/zoom the view
   if(e.pointerType==='mouse'&&e.button!==0)return;if(!e.isPrimary)return;
-  if(!EDIT.cur||M.pal[EDIT.cur].air){openPicker();return}
-  PAINT.st={id:e.pointerId,recs:[],last:null};try{renderer.domElement.setPointerCapture(e.pointerId)}catch(_){}paintAt(e);
+  if(EDIT.tool==='mix'){if(!mixReady()){mixOpenAdd();return}}else if(!EDIT.cur||M.pal[EDIT.cur].air){openPicker();return}
+  PAINT.st={id:e.pointerId,recs:[],last:null,done:EDIT.tool==='mix'?new Set():null};try{renderer.domElement.setPointerCapture(e.pointerId)}catch(_){}paintAt(e);
 });
 renderer.domElement.addEventListener('pointermove',e=>{if(PAINT.st&&e.pointerId===PAINT.st.id){const evs=e.getCoalescedEvents?e.getCoalescedEvents():[e];for(const ev of evs.length?evs:[e])paintAt(ev)}});
 for(const ev of ['pointerup','pointercancel'])renderer.domElement.addEventListener(ev,e=>{if(PAINT.st&&e.pointerId===PAINT.st.id)paintEnd()});
@@ -1984,7 +2031,7 @@ const hideHint=()=>$('hint').classList.add('gone');setTimeout(hideHint,9000);ren
 
 /* demo */
 loop();
-window.__viewer={get DRAG(){return DRAG},get pr(){return [prNow,prMove,slowN]},dev:()=>({addState,applyVis,buildChunk,chunks,applyOps,applyBuf,OpBuf,opPush,POOL,MQ,remeshBox,mvDraw,selRange,objSelect,drawIso,readBox,selDraw,recount,rebuild}),growTo,nbtShiftList,buildLitematic,EDIT,SEL,GIZ,selRotate,rotClip,clipXform,ROT,MIR,xformProps,selCopy,selDelete,selMove,pasteAt,editAt,undo,FP,fpEnter,fpExit,fpStep,openBuffer,loadPackFile,retexture,get M(){return M},render:()=>renderer.render(scene,camera),camera,controls};
+window.__viewer={MIX,get DRAG(){return DRAG},get pr(){return [prNow,prMove,slowN]},dev:()=>({addState,applyVis,buildChunk,chunks,applyOps,applyBuf,OpBuf,opPush,POOL,MQ,remeshBox,mvDraw,selRange,objSelect,drawIso,readBox,selDraw,recount,rebuild}),growTo,nbtShiftList,buildLitematic,EDIT,SEL,GIZ,selRotate,rotClip,clipXform,ROT,MIR,xformProps,selCopy,selDelete,selMove,pasteAt,editAt,undo,FP,fpEnter,fpExit,fpStep,openBuffer,loadPackFile,retexture,get M(){return M},render:()=>renderer.render(scene,camera),camera,controls};
 /* home screen + recent files (kept on this device) */
 const short=n=>n.replace(/\.litematic$/i,'');
 function showHome(on){document.body.classList.toggle('home',on);$('home').hidden=!on;if(on){if(FP.on)fpExit();panel(null);renderRecent()}req()}
