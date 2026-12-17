@@ -1522,6 +1522,9 @@ function objTrim(list,hit,ok){
     let s=(hit[2]-z0+R)*W+hit[0]-x0+R;if(!op[s]){let bd=1e9;for(let k=0;k<op.length;k++)if(op[k]){const d=Math.abs(k%W-(s%W))+Math.abs(((k/W)|0)-((s/W)|0));if(d<bd){bd=d;s=k}}if(bd>R+2)return null}
     const keep=new Uint8Array(W*D),st=[s];keep[s]=1;while(st.length){const k=st.pop(),x=k%W,z=(k-x)/W;for(const [dx,dz] of [[1,0],[-1,0],[0,1],[0,-1]]){const X=x+dx,Z=z+dz;if(X<0||Z<0||X>=W||Z>=D)continue;const j=Z*W+X;if(op[j]&&!keep[j]){keep[j]=1;st.push(j)}}}
     return (x,z)=>{const X=x-x0+R,Z=z-z0+R;return X>=0&&Z>=0&&X<W&&Z<D&&keep[Z*W+X]===1}};
+  const onGround=i=>{const [x,y,z]=xyz(i);if(y<1)return false;const c=objClass(vol[i-SX*SZ]);return c===1||c===4};
+  let contact=0;for(const i of list)if(onGround(i)&&++contact>=4)break;
+  if(contact<4)return list;// floating (dragon, sky island structure …): everything connected belongs to it
   // 1) footprint of the part at/above the click -> ground level from the ring around it
   let upper=list.filter(i=>xyz(i)[1]>=hit[1]);if(upper.length<20)upper=list;
   let inF=open2d(upper);if(!inF)return list;
@@ -1533,7 +1536,17 @@ function objTrim(list,hit,ok){
   gy=Math.min(gy,hit[1]);
   // 2) drop the rock below the ground, then cut narrow parts (bridges, walls, paths) off the footprint
   let L=list.filter(i=>xyz(i)[1]>=gy);
-  const inF2=open2d(L.filter(i=>xyz(i)[1]>=Math.max(gy,Math.min(hit[1],gy+1))))||open2d(L);if(inF2)L=L.filter(i=>{const [x,,z]=xyz(i);return inF2(x,z)});
+  const inF2=open2d(L.filter(i=>xyz(i)[1]>=Math.max(gy,Math.min(hit[1],gy+1))))||open2d(L);
+  if(inF2){// narrow parts outside the wide footprint: drop only those that run off along the ground to somewhere else
+    const core=[],rest=new Set();for(const i of L){const [x,,z]=xyz(i);if(inF2(x,z))core.push(i);else rest.add(i)}
+    let cx0=1e9,cz0=1e9,cx1=-1,cz1=-1;for(const i of core){const [x,,z]=xyz(i);if(x<cx0)cx0=x;if(x>cx1)cx1=x;if(z<cz0)cz0=z;if(z>cz1)cz1=z}
+    const far=(x,z)=>Math.max(cx0-x,x-cx1,cz0-z,z-cz1)>R+4;
+    const keep=new Set(core),done=new Set();
+    for(const s0 of rest){if(done.has(s0))continue;const comp=[s0];done.add(s0);let away=false;
+      for(let q=0;q<comp.length;q++){const [x,y,z]=xyz(comp[q]);if(!away&&far(x,z)&&onGround(comp[q]))away=true;
+        for(let dy=-1;dy<=1;dy++)for(let dz=-1;dz<=1;dz++)for(let dx=-1;dx<=1;dx++){if(Math.abs(dx)+Math.abs(dy)+Math.abs(dz)>2||!(dx|dy|dz))continue;const X=x+dx,Y=y+dy,Z=z+dz;if(X<0||Y<0||Z<0||X>=SX||Y>=SY||Z>=SZ)continue;const j=(Y*SZ+Z)*SX+X;if(rest.has(j)&&!done.has(j)){done.add(j);comp.push(j)}}}
+      if(!away)for(const i of comp)keep.add(i)}
+    L=L.filter(i=>keep.has(i))}
   if(L.length<10)return list;
   // 3) only what is still connected to the click
   const S=new Set(L),i0=IDX(hit[0],hit[1],hit[2]);let start=S.has(i0)?i0:L[0];
