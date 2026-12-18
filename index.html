@@ -291,6 +291,7 @@ body.fly #spd{display:flex}
   <label class="btn t pri" for="file" title="Datei öffnen"><svg viewBox="0 0 24 24"><path d="M3 6.5A1.5 1.5 0 0 1 4.5 5H9l2 2.5h8.5A1.5 1.5 0 0 1 21 9v9.5a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 18.5z"/><path d="M12 11v6M9 14h6"/></svg>Öffnen<input id="file" type="file" accept=".litematic,.nbt,.schem,application/octet-stream,*/*"></label>
   <hr>
   <button class="t" id="bHome" title="Startbildschirm (H)"><svg viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></svg>Start</button>
+  <button class="t" id="bCam" title="Kamera: frei umschauen oder um die Mitte drehen (C)"><svg viewBox="0 0 24 24"><path d="M3 8h11v8H3z"/><path d="M14 11l6-3v8l-6-3"/></svg>Kamera frei</button>
   <button class="t" id="bReset" title="Ansicht zurücksetzen (R)"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v4.5h4.5"/></svg>Ansicht</button>
   <button class="t" id="bFP" title="Ego-Sicht (E)"><svg viewBox="0 0 24 24"><circle cx="12" cy="7.5" r="3.5"/><path d="M5 20.5c0-4 3.1-6.5 7-6.5s7 2.5 7 6.5"/></svg>Ego-Sicht</button>
   <button class="t" id="bLay" title="Ebenen (L)"><span class="dot" id="layDot"></span><svg viewBox="0 0 24 24"><path d="M12 3l9 4.8-9 4.8-9-4.8z"/><path d="M3 12.2l9 4.8 9-4.8M3 16.4l9 4.8 9-4.8"/></svg>Ebenen</button>
@@ -841,9 +842,9 @@ renderer.setPixelRatio(Math.min(devicePixelRatio,2));
 renderer.outputEncoding=THREE.LinearEncoding;
 view.appendChild(renderer.domElement);
 const scene=new THREE.Scene();
-const camera=new THREE.PerspectiveCamera(50,1,.1,5000);
+const camera=new THREE.PerspectiveCamera(50,1,.02,5000);
 const controls=new THREE.OrbitControls(camera,renderer.domElement);
-controls.enableDamping=true;controls.dampingFactor=.12;controls.screenSpacePanning=true;controls.rotateSpeed=.7;
+controls.minDistance=.3;controls.enableDamping=true;controls.dampingFactor=.12;controls.screenSpacePanning=true;controls.rotateSpeed=.7;
 const dark=()=>{const t=document.documentElement.dataset.theme;return t?t==='dark':matchMedia('(prefers-color-scheme: dark)').matches};
 function setBg(){const S=typeof THM!=='undefined'&&THEME.sky[THM.sky];scene.background=new THREE.Color(S&&S[1]?S[1]:dark()?0x0d1724:0xa9d3f5)}
 setBg();matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{setBg();req()});
@@ -1072,7 +1073,7 @@ function titleUI(){$('fname').textContent=M.title+(M.dirty?' • geändert':'');
 function resetView(){
   if(!M)return;const d=Math.max(M.SX,M.SY,M.SZ);
   controls.target.set(0,M.SY*.45,0);
-  camera.position.set(d*.95,M.SY*.45+d*.55,d*1.15);camera.near=.1;camera.far=d*20;camera.updateProjectionMatrix();
+  camera.position.set(d*.95,M.SY*.45+d*.55,d*1.15);camera.near=.02;camera.far=d*20;camera.updateProjectionMatrix();
   controls.maxDistance=d*5;controls.update();req();
 }
 let single=false;
@@ -1089,7 +1090,7 @@ $('bMode').onclick=()=>{single=true;segY();updY()};$('bAllY').onclick=()=>{singl
 $('bLay').onclick=()=>{const o=document.body.classList.toggle('lay');$('bLay').classList.toggle('on',o)};
 const step=d=>{const s=$('ySl');s.value=Math.max(0,Math.min(+s.max,+s.value+d));updY()};
 $('bDn').onclick=()=>step(-1);$('bUp').onclick=()=>step(1);
-$('bReset').onclick=resetView;
+$('bReset').onclick=()=>{resetView();if(FC.on)fcSync()};$('bCam').onclick=fcToggle;
 function panel(tab){
   const S=$('side'),open=S.classList.contains('open'),cur=$('tabT').classList.contains('on')?'t':'b';
   if(tab===null||(open&&cur===tab)){S.classList.remove('open');document.body.classList.remove('side');$('bList').classList.remove('on');$('bTex').classList.remove('on');return}
@@ -1156,7 +1157,7 @@ function fpEnter(){
 }
 function fpExit(){if(document.pointerLockElement)document.exitPointerLock();
   if(!FP.on)return;FP.on=false;if(frame)frame.visible=true;document.body.classList.remove('fp');
-  camera.fov=FP.saved.fov;camera.near=.1;camera.updateProjectionMatrix();
+  camera.fov=FP.saved.fov;camera.near=.02;camera.updateProjectionMatrix();
   camera.position.copy(FP.saved.p);controls.target.copy(FP.saved.t);controls.enabled=true;controls.update();req();
 }
 function fpUI(){document.body.classList.toggle('fly',FP.fly||FP.spec);$('fFly').classList.toggle('on',FP.fly||FP.spec);$('fFly').classList.toggle('spec',FP.spec);$('fFly').textContent=FP.spec?'Zuschauer':FP.fly?'Fliegen':'Laufen'}
@@ -1204,7 +1205,7 @@ renderer.domElement.addEventListener('pointerdown',e=>{if(!FP.on||e.pointerType!
 document.addEventListener('mousemove',e=>{if(!FP.on||!locked())return;FP.yaw-=e.movementX*.0025;FP.pitch=Math.max(-1.55,Math.min(1.55,FP.pitch-e.movementY*.0025));fpCam()});
 document.addEventListener('pointerlockchange',()=>{document.body.classList.toggle('locked',locked())});
 renderer.domElement.addEventListener('wheel',e=>{if(!FP.on||!(FP.fly||FP.spec))return;e.preventDefault();const sl=$('spdSl');sl.value=Math.max(0,Math.min(100,+sl.value-Math.sign(e.deltaY)*4));sl.dispatchEvent(new Event('input'))},{passive:false});
-addEventListener('keydown',e=>{if(FP.on||e.target.tagName==='INPUT'||e.metaKey||e.ctrlKey||e.altKey||document.body.classList.contains('home'))return;const k={KeyE:'bFP',KeyL:'bLay',KeyB:'bList',KeyT:'bTex',KeyH:'bHome',KeyR:'bReset'}[e.code];if(k){e.preventDefault();$(k).click()}});
+addEventListener('keydown',e=>{if(FP.on||e.target.tagName==='INPUT'||e.metaKey||e.ctrlKey||e.altKey||document.body.classList.contains('home'))return;const k={KeyE:'bFP',KeyL:'bLay',KeyB:'bList',KeyT:'bTex',KeyH:'bHome',KeyR:'bReset',KeyC:'bCam'}[e.code];if(k){e.preventDefault();$(k).click()}});
 renderer.domElement.addEventListener('pointerdown',e=>{if(!FP.on||locked()||justLocked)return;look={id:e.pointerId,x:e.clientX,y:e.clientY};renderer.domElement.setPointerCapture(e.pointerId)});
 renderer.domElement.addEventListener('pointermove',e=>{if(!FP.on||!look||look.id!==e.pointerId)return;const s=e.pointerType==='mouse'?.004:.006;FP.yaw-=(e.clientX-look.x)*s;FP.pitch=Math.max(-1.55,Math.min(1.55,FP.pitch-(e.clientY-look.y)*s));look.x=e.clientX;look.y=e.clientY;fpCam()});
 const endLook=e=>{if(look&&look.id===e.pointerId)look=null};
@@ -2267,7 +2268,44 @@ const hideHint=()=>$('hint').classList.add('gone');setTimeout(hideHint,9000);ren
 
 /* demo */
 loop();
-window.__viewer={THM,applyTheme,ST,insertSchematic,MIX,TERR,get DRAG(){return DRAG},get pr(){return [prNow,prMove,slowN]},dev:()=>({addState,applyVis,buildChunk,chunks,applyOps,applyBuf,OpBuf,opPush,POOL,MQ,remeshBox,mvDraw,selRange,objSelect,drawIso,readBox,selDraw,recount,rebuild}),growTo,nbtShiftList,buildLitematic,EDIT,SEL,GIZ,selRotate,rotClip,clipXform,ROT,MIR,xformProps,selCopy,selDelete,selMove,pasteAt,editAt,undo,FP,fpEnter,fpExit,fpStep,openBuffer,loadPackFile,retexture,get M(){return M},render:()=>renderer.render(scene,camera),camera,controls};
+/* ---------------- Free camera: the camera stays where it is and turns, you move through the world ---------------- */
+const FC={on:localStorage.getItem('litv-cam')!=='orbit',ptr:new Map(),last:null};
+function fcActive(){return FC.on&&!FP.on&&controls.enabled}
+function fcDist(){// distance to what is in the middle of the screen (for speed)
+  if(!M)return 10;const o=camera.position.clone().sub(group.position),d=new THREE.Vector3();camera.getWorldDirection(d);
+  const h=dda(o,d);if(!h)return Math.max(3,Math.min(camera.position.distanceTo(controls.target),Math.max(M.SX,M.SY,M.SZ)*.2));
+  return Math.max(.3,Math.hypot(h[0]+.5-o.x,h[1]+.5-o.y,h[2]+.5-o.z))}
+function fcSync(dist){// keep the orbit target right in front of the camera so OrbitControls' lookAt keeps our view
+  const d=new THREE.Vector3();camera.getWorldDirection(d);controls.target.copy(camera.position).addScaledVector(d,dist||Math.max(.5,Math.min(40,fcDist())));controls.update();req()}
+function fcLook(dx,dy,s){const e=new THREE.Euler().setFromQuaternion(camera.quaternion,'YXZ');
+  e.y-=dx*s;e.x=Math.max(-1.55,Math.min(1.55,e.x-dy*s));e.z=0;camera.quaternion.setFromEuler(e);camera.updateMatrixWorld();fcSync(camera.position.distanceTo(controls.target))}
+function fcMove(fw,rt,up){const f=new THREE.Vector3();camera.getWorldDirection(f);const r=new THREE.Vector3().crossVectors(f,camera.up).normalize(),u=new THREE.Vector3().crossVectors(r,f).normalize();
+  const v=f.multiplyScalar(fw).addScaledVector(r,rt).addScaledVector(u,up);camera.position.add(v);controls.target.add(v);controls.update();req()}
+function fcApply(){controls.enableRotate=controls.enableZoom=controls.enablePan=!FC.on;
+  const b=$('bCam');if(b){b.classList.toggle('on',FC.on);b.lastChild.textContent=FC.on?'Kamera frei':'Umkreisen'}
+  if(FC.on&&!FP.on)fcSync()}
+function fcToggle(){FC.on=!FC.on;localStorage.setItem('litv-cam',FC.on?'free':'orbit');fcApply();toast(FC.on?'Freie Kamera: wischen = umschauen, 2 Finger = bewegen':'Umkreisen: die Welt dreht sich um die Mitte')}
+const fcBtn=(e,which)=>{if(e.pointerType!=='mouse')return null;const mb=controls.mouseButtons,v=e.button===0?mb.LEFT:e.button===1?mb.MIDDLE:e.button===2?mb.RIGHT:null;return v===THREE.MOUSE.ROTATE?'look':v===THREE.MOUSE.PAN?'pan':v===THREE.MOUSE.DOLLY?'move':null};
+renderer.domElement.addEventListener('pointerdown',e=>{if(!fcActive())return;
+  if(e.pointerType==='mouse'){const m=fcBtn(e);if(!m)return;FC.ptr.set(e.pointerId,{x:e.clientX,y:e.clientY,m})}
+  else{FC.ptr.set(e.pointerId,{x:e.clientX,y:e.clientY,m:null});FC.last=null}
+  FC.dist=fcDist()});
+renderer.domElement.addEventListener('pointermove',e=>{const p=FC.ptr.get(e.pointerId);if(!p)return;if(!fcActive()){FC.ptr.clear();return}
+  const dx=e.clientX-p.x,dy=e.clientY-p.y;p.x=e.clientX;p.y=e.clientY;
+  const px=2*Math.tan(camera.fov*Math.PI/360)/innerHeight;// world units per pixel at distance 1
+  if(e.pointerType==='mouse'){if(p.m==='look')fcLook(dx,dy,.004);else if(p.m==='pan')fcMove(0,-dx*px*FC.dist,dy*px*FC.dist);else if(p.m==='move')fcMove(-dy*px*FC.dist*2,0,0);return}
+  const tp=[...FC.ptr.values()].filter(q=>!q.m);
+  if(tp.length===1){const T=controls.touches.ONE;if(T===THREE.TOUCH.ROTATE)fcLook(dx,dy,.006);else if(T===THREE.TOUCH.PAN)fcMove(0,-dx*px*FC.dist,dy*px*FC.dist);return}
+  if(tp.length>=2){const [a,b]=tp,mx=(a.x+b.x)/2,my=(a.y+b.y)/2,dist=Math.hypot(a.x-b.x,a.y-b.y);
+    if(FC.last){const k=dist/Math.max(1,FC.last.d);const fw=FC.dist>1.5?FC.dist-FC.dist/Math.pow(k,1.3):(k-1)*2,ddx=mx-FC.last.x,ddy=my-FC.last.y;
+      if(controls.touches.TWO===THREE.TOUCH.DOLLY_ROTATE&&!PEN.on)fcLook(ddx,ddy,.004);else fcMove(0,-ddx*px*FC.dist,ddy*px*FC.dist);
+      if(Math.abs(fw)>1e-4){fcMove(fw,0,0);FC.dist=Math.max(.3,FC.dist-fw)}}
+    FC.last={x:mx,y:my,d:dist}}});
+for(const ev of ['pointerup','pointercancel'])addEventListener(ev,e=>{if(FC.ptr.delete(e.pointerId)){FC.last=null;if(fcActive())fcSync(camera.position.distanceTo(controls.target))}},true);
+renderer.domElement.addEventListener('wheel',e=>{if(!fcActive())return;e.preventDefault();const d=fcDist(),n=-Math.sign(e.deltaY)*Math.min(3,Math.abs(e.deltaY)/60||1);
+  fcMove(n*Math.max(.12,d*.15),0,0)},{passive:false});
+fcApply();
+window.__viewer={getCam:()=>camera,fcDist,FC,fcApply,fcLook,fcMove,THM,applyTheme,ST,insertSchematic,MIX,TERR,get DRAG(){return DRAG},get pr(){return [prNow,prMove,slowN]},dev:()=>({addState,applyVis,buildChunk,chunks,applyOps,applyBuf,OpBuf,opPush,POOL,MQ,remeshBox,mvDraw,selRange,objSelect,drawIso,readBox,selDraw,recount,rebuild}),growTo,nbtShiftList,buildLitematic,EDIT,SEL,GIZ,selRotate,rotClip,clipXform,ROT,MIR,xformProps,selCopy,selDelete,selMove,pasteAt,editAt,undo,FP,fpEnter,fpExit,fpStep,openBuffer,loadPackFile,retexture,get M(){return M},render:()=>renderer.render(scene,camera),camera,controls};
 /* home screen + recent files (kept on this device) */
 const short=n=>n.replace(/\.litematic$/i,'');
 function showHome(on){document.body.classList.toggle('home',on);$('home').hidden=!on;if(on){if(FP.on)fpExit();panel(null);renderRecent()}req()}
